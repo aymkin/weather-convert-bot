@@ -1,7 +1,7 @@
 @startuml 04-deployment
 !include <C4/C4_Deployment>
 
-title Deployment — локальная разработка шага 07 через туннель
+title Deployment — локальный запуск через туннель
 
 Deployment_Node(device, "Устройство пользователя", "iOS / Android / Desktop") {
   Container_Ext(tgClient, "Клиент Telegram", "приложение Telegram")
@@ -15,15 +15,21 @@ Deployment_Node(cf, "Cloudflare", "edge-сеть") {
   Container_Ext(edge, "Quick Tunnel", "HTTPS", "Публичный адрес *.trycloudflare.com, новый при каждом запуске")
 }
 
+Deployment_Node(publicApis, "Публичные HTTP API") {
+  Container_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com", "Нужен ключ")
+  Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Без ключа")
+  Container_Ext(nager, "Nager.Date", "date.nager.at", "Без ключа")
+}
+
 Deployment_Node(laptop, "Ноутбук разработчика", "macOS") {
-  Deployment_Node(tunnelProc, "Процесс cloudflared", "mise run tunnel") {
+  Deployment_Node(tunnelProc, "Процесс cloudflared", "cloudflared tunnel --url http://localhost:3002") {
     Container(tunnel, "cloudflared", "Cloudflare Tunnel", "Держит исходящее соединение с Cloudflare и пересылает запросы на localhost:3002")
   }
-  Deployment_Node(nodeProc, "Процесс Node.js 24", "TUNNEL_URL=… mise run dev 07") {
+  Deployment_Node(nodeProc, "Процесс Node.js 24", "TUNNEL_URL=… node index.mjs") {
     Container(app, "Bot HTTP API", "Hono", "Слушает localhost:3002")
   }
   Deployment_Node(opNode, "1Password", "приложение и op CLI, личный аккаунт") {
-    Container_Ext(vault, "Запись бота", "хранилище Private", "Поля credential и webhook_secret")
+    Container_Ext(vault, "Запись бота", "хранилище Private", "Поля credential, webhook_secret и weather_api_key")
   }
 }
 
@@ -31,8 +37,11 @@ Rel(tgClient, botApi, "Сообщения", "MTProto")
 Rel(botApi, edge, "Апдейты", "HTTPS POST /telegram/webhook")
 Rel(tunnel, edge, "Постоянное исходящее соединение", "QUIC")
 Rel(tunnel, app, "Пересылает запросы", "HTTP localhost:3002")
-Rel(app, botApi, "setWebhook, sendMessage, copyMessage напрямую, мимо туннеля", "HTTPS/JSON")
-Rel(vault, app, "TELEGRAM_TOKEN, WEBHOOK_SECRET в окружение при старте", "mise secrets → fnox")
+Rel(app, botApi, "setWebhook, sendMessage напрямую, мимо туннеля", "HTTPS/JSON")
+Rel(app, weatherApi, "Погода", "HTTPS/JSON")
+Rel(app, frankfurter, "Курс к доллару", "HTTPS/JSON")
+Rel(app, nager, "Праздники", "HTTPS/JSON")
+Rel(vault, app, "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY в окружение при старте", "fnox")
 
 SHOW_LEGEND()
 @enduml
