@@ -5,6 +5,7 @@ import { greetUserUseCase } from "../application/greet-user-use-case.mjs";
 import { suggestCommandsUseCase } from "../application/suggest-commands-use-case.mjs";
 import { showWeatherUseCase } from "../application/show-weather-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
+import { showHolidaysUseCase } from "../application/show-holidays-use-case.mjs";
 import { reportFailureUseCase } from "../application/report-failure-use-case.mjs";
 
 const chatId = 42;
@@ -38,6 +39,7 @@ beforeEach((t) => {
     suggest: t.mock.method(suggestCommandsUseCase, "execute", async () => {}),
     weather: t.mock.method(showWeatherUseCase, "execute", async () => {}),
     convert: t.mock.method(convertCurrencyUseCase, "execute", async () => {}),
+    holidays: t.mock.method(showHolidaysUseCase, "execute", async () => {}),
     report: t.mock.method(reportFailureUseCase, "execute", async () => {}),
   };
 });
@@ -68,6 +70,8 @@ const routes = [
   ["/convert 100 eur", "convert", { chatId, amount: "100", currency: "eur" }],
   ["/convert 100 EUR please", "convert", { chatId, amount: "100", currency: "EUR" }],
   ["/convert", "convert", { chatId, amount: "", currency: "" }],
+  ["/holidays NL", "holidays", { chatId, countryCode: "NL" }],
+  ["/holidays", "holidays", { chatId, countryCode: "" }],
   ["/foo", "suggest", { chatId, reason: "unknown-command", command: "foo" }],
   ["/погода Минск", "suggest", { chatId, reason: "unknown-command", command: "погода" }],
   ["привет", "suggest", { chatId, reason: "plain-text" }],

@@ -5,6 +5,7 @@ import { greetUserUseCase } from "../application/greet-user-use-case.mjs";
 import { suggestCommandsUseCase } from "../application/suggest-commands-use-case.mjs";
 import { showWeatherUseCase } from "../application/show-weather-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
+import { showHolidaysUseCase } from "../application/show-holidays-use-case.mjs";
 import { reportFailureUseCase } from "../application/report-failure-use-case.mjs";
 
 const secret = process.env.WEBHOOK_SECRET;
@@ -41,6 +42,8 @@ async function handleMessage(message) {
       const [amount = "", currency = ""] = parsed.args ? parsed.args.split(" ") : [];
       return convertCurrencyUseCase.execute({ chatId, amount, currency });
     }
+    case "holidays":
+      return showHolidaysUseCase.execute({ chatId, countryCode: parsed.args });
     default:
       return suggestCommandsUseCase.execute({ chatId, reason: "unknown-command", command: parsed.command });
   }

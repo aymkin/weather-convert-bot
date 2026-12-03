@@ -5,6 +5,7 @@ export const greetUserUseCase = {
   commandsHelp: [
     "/weather <город> — погода сейчас, например /weather Амстердам",
     "/convert <сумма> <валюта> — перевести в доллары США, например /convert 100 EUR",
+    "/holidays <код страны> — ближайшие праздники, например /holidays NL",
     "/help — этот список команд",
   ].join("\n"),
 
