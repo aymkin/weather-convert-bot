@@ -22,7 +22,7 @@ export const httpServer = {
   // presentation owns the public address and hands it to the adapter; registered only once the port listens
   async registerWebhook() {
     if (!this.tunnelUrl) {
-      console.log("TUNNEL_URL is not set, so no webhook is registered: TUNNEL_URL=https://….trycloudflare.com mise run dev 07");
+      console.log("TUNNEL_URL is not set, so no webhook is registered: start a tunnel and pass its https address in TUNNEL_URL (see README)");
       return;
     }
 

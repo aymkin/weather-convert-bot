@@ -1,10 +1,12 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { telegramWebhookRouter } from "./telegram-webhook-router.mjs";
-import { echoMessageUseCase } from "../application/echo-message-use-case.mjs";
+import { greetUserUseCase } from "../application/greet-user-use-case.mjs";
+import { suggestCommandsUseCase } from "../application/suggest-commands-use-case.mjs";
 import { reportFailureUseCase } from "../application/report-failure-use-case.mjs";
 
 const chatId = 42;
+let useCases;
 
 function postUpdate(update, secret = process.env.WEBHOOK_SECRET) {
   return telegramWebhookRouter.request("/webhook", {
@@ -14,28 +16,36 @@ function postUpdate(update, secret = process.env.WEBHOOK_SECRET) {
   });
 }
 
-function messageUpdate(text) {
+// a message from Alex in a private chat; the given fields are added or replace the defaults
+function messageUpdate(fields) {
   return {
     update_id: 1,
-    message: { message_id: 7, date: 0, chat: { id: chatId, type: "private" }, from: { id: chatId, is_bot: false, first_name: "Alex" }, text },
+    message: { message_id: 7, date: 0, chat: { id: chatId, type: "private" }, from: { id: chatId, is_bot: false, first_name: "Alex" }, ...fields },
   };
 }
 
-// the router logs every update; keep the test output readable
-beforeEach((t) => t.mock.method(console, "log", () => {}));
+function inputsOf(useCase) {
+  return useCase.mock.calls.map((call) => call.arguments[0]);
+}
 
-test("rejects a request without the right secret", async (t) => {
-  const echo = t.mock.method(echoMessageUseCase, "execute", async () => {});
-
-  const response = await postUpdate(messageUpdate("hi"), "wrong-secret");
-
-  assert.equal(response.status, 401);
-  assert.equal(echo.mock.callCount(), 0);
+// every use case becomes a recorder, so no test reaches Telegram; the router logs each update, so console.log is muted
+beforeEach((t) => {
+  t.mock.method(console, "log", () => {});
+  useCases = {
+    greet: t.mock.method(greetUserUseCase, "execute", async () => {}),
+    suggest: t.mock.method(suggestCommandsUseCase, "execute", async () => {}),
+    report: t.mock.method(reportFailureUseCase, "execute", async () => {}),
+  };
 });
 
-test("answers 400 to a body that is not JSON", async (t) => {
-  const echo = t.mock.method(echoMessageUseCase, "execute", async () => {});
+test("rejects a request without the right secret", async () => {
+  const response = await postUpdate(messageUpdate({ text: "/start" }), "wrong-secret");
 
+  assert.equal(response.status, 401);
+  assert.equal(useCases.greet.mock.callCount(), 0);
+});
+
+test("answers 400 to a body that is not JSON", async () => {
   const response = await telegramWebhookRouter.request("/webhook", {
     method: "POST",
     headers: { "X-Telegram-Bot-Api-Secret-Token": process.env.WEBHOOK_SECRET },
@@ -43,27 +53,53 @@ test("answers 400 to a body that is not JSON", async (t) => {
   });
 
   assert.equal(response.status, 400);
-  assert.equal(echo.mock.callCount(), 0);
+});
+
+const routes = [
+  ["/start", "greet", { chatId, firstName: "Alex" }],
+  ["/Help@my_bot", "greet", { chatId, firstName: "Alex" }],
+  ["/foo", "suggest", { chatId, reason: "unknown-command", command: "foo" }],
+  ["/погода Минск", "suggest", { chatId, reason: "unknown-command", command: "погода" }],
+  ["привет", "suggest", { chatId, reason: "plain-text" }],
+];
+
+for (const [text, useCase, input] of routes) {
+  test(`routes ${JSON.stringify(text)} to ${useCase}`, async () => {
+    const response = await postUpdate(messageUpdate({ text }));
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(inputsOf(useCases[useCase]), [input]);
+  });
+}
+
+test("hints on a sticker in a private chat", async () => {
+  await postUpdate(messageUpdate({ sticker: { file_id: "x" } }));
+
+  assert.deepEqual(inputsOf(useCases.suggest), [{ chatId, reason: "not-text" }]);
+});
+
+test("stays quiet on plain text in a group", async () => {
+  const response = await postUpdate(messageUpdate({ text: "привет", chat: { id: chatId, type: "group" } }));
+
+  assert.equal(response.status, 200);
+  assert.equal(useCases.suggest.mock.callCount(), 0);
+});
+
+test("acknowledges an update without a message and does nothing", async () => {
+  const response = await postUpdate({ update_id: 2, edited_message: messageUpdate({ text: "/start" }).message });
+
+  assert.equal(response.status, 200);
+  assert.equal(useCases.greet.mock.callCount(), 0);
 });
 
 test("answers 200 and apologises when handling a message fails", async (t) => {
   t.mock.method(console, "error", () => {});
-  t.mock.method(echoMessageUseCase, "execute", async () => {
+  useCases.greet.mock.mockImplementation(async () => {
     throw new Error("boom");
   });
-  const report = t.mock.method(reportFailureUseCase, "execute", async () => {});
 
-  const response = await postUpdate(messageUpdate("hi"));
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(report.mock.calls[0].arguments, [{ chatId }]);
-});
-
-test("acknowledges an update without a message and does nothing", async (t) => {
-  const echo = t.mock.method(echoMessageUseCase, "execute", async () => {});
-
-  const response = await postUpdate({ update_id: 2, edited_message: messageUpdate("hi").message });
+  const response = await postUpdate(messageUpdate({ text: "/start" }));
 
   assert.equal(response.status, 200);
-  assert.equal(echo.mock.callCount(), 0);
+  assert.deepEqual(inputsOf(useCases.report), [{ chatId }]);
 });

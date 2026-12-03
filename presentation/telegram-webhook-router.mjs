@@ -1,11 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
-import { echoMessageUseCase } from "../application/echo-message-use-case.mjs";
+import { telegramCommandParser } from "./telegram-command-parser.mjs";
+import { greetUserUseCase } from "../application/greet-user-use-case.mjs";
+import { suggestCommandsUseCase } from "../application/suggest-commands-use-case.mjs";
 import { reportFailureUseCase } from "../application/report-failure-use-case.mjs";
 
 const secret = process.env.WEBHOOK_SECRET;
 if (!secret) {
-  throw new Error("WEBHOOK_SECRET is not set: run `mise run dev <step>`, fnox reads it from 1Password (see the root fnox.toml)");
+  throw new Error("WEBHOOK_SECRET is not set: the secret Telegram sends with every webhook request (see README)");
 }
 const expectedSecret = Buffer.from(secret);
 
@@ -13,6 +15,26 @@ const expectedSecret = Buffer.from(secret);
 function isTelegramSecret(header) {
   const given = Buffer.from(header ?? "");
   return given.length === expectedSecret.length && timingSafeEqual(given, expectedSecret);
+}
+
+// Maps a Telegram message to plain data and hands it to the use case of its command
+async function handleMessage(message) {
+  const chatId = message.chat.id;
+  const parsed = telegramCommandParser.parse(message.text);
+
+  if (!parsed) {
+    // a group also delivers chatter and service messages: hint only in a private chat, so the bot never spams a group
+    if (message.chat.type !== "private") return;
+    return suggestCommandsUseCase.execute({ chatId, reason: message.text ? "plain-text" : "not-text" });
+  }
+
+  switch (parsed.command) {
+    case "start":
+    case "help":
+      return greetUserUseCase.execute({ chatId, firstName: message.from?.first_name });
+    default:
+      return suggestCommandsUseCase.execute({ chatId, reason: "unknown-command", command: parsed.command });
+  }
 }
 
 // mounted under /telegram in httpServer, so this route is POST /telegram/webhook
@@ -35,7 +57,7 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   const message = update.message;
   if (message) {
     try {
-      await echoMessageUseCase.execute({ chatId: message.chat.id, text: message.text, messageId: message.message_id });
+      await handleMessage(message);
     } catch (error) {
       // a bug or an unreachable API must not become a 500: Telegram would deliver this update again and again
       console.error(`Update ${update.update_id} failed:`, error);
