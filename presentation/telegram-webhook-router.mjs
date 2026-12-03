@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { telegramCommandParser } from "./telegram-command-parser.mjs";
 import { greetUserUseCase } from "../application/greet-user-use-case.mjs";
 import { suggestCommandsUseCase } from "../application/suggest-commands-use-case.mjs";
+import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { reportFailureUseCase } from "../application/report-failure-use-case.mjs";
 
 const secret = process.env.WEBHOOK_SECRET;
@@ -32,6 +33,11 @@ async function handleMessage(message) {
     case "start":
     case "help":
       return greetUserUseCase.execute({ chatId, firstName: message.from?.first_name });
+    case "convert": {
+      // "100 EUR" → the first two words as typed; checking them is the use case's job
+      const [amount = "", currency = ""] = parsed.args ? parsed.args.split(" ") : [];
+      return convertCurrencyUseCase.execute({ chatId, amount, currency });
+    }
     default:
       return suggestCommandsUseCase.execute({ chatId, reason: "unknown-command", command: parsed.command });
   }

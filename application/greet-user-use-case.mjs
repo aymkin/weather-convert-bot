@@ -2,7 +2,10 @@ import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 
 export const greetUserUseCase = {
   // the one list of commands: /start shows it, and suggestCommandsUseCase repeats it after a hint
-  commandsHelp: ["/help — этот список команд"].join("\n"),
+  commandsHelp: [
+    "/convert <сумма> <валюта> — перевести в доллары США, например /convert 100 EUR",
+    "/help — этот список команд",
+  ].join("\n"),
 
   composeReply({ firstName }) {
     const greeting = firstName ? `Привет, ${firstName}!` : "Привет!";

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { telegramWebhookRouter } from "./telegram-webhook-router.mjs";
 import { greetUserUseCase } from "../application/greet-user-use-case.mjs";
 import { suggestCommandsUseCase } from "../application/suggest-commands-use-case.mjs";
+import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { reportFailureUseCase } from "../application/report-failure-use-case.mjs";
 
 const chatId = 42;
@@ -34,6 +35,7 @@ beforeEach((t) => {
   useCases = {
     greet: t.mock.method(greetUserUseCase, "execute", async () => {}),
     suggest: t.mock.method(suggestCommandsUseCase, "execute", async () => {}),
+    convert: t.mock.method(convertCurrencyUseCase, "execute", async () => {}),
     report: t.mock.method(reportFailureUseCase, "execute", async () => {}),
   };
 });
@@ -58,6 +60,9 @@ test("answers 400 to a body that is not JSON", async () => {
 const routes = [
   ["/start", "greet", { chatId, firstName: "Alex" }],
   ["/Help@my_bot", "greet", { chatId, firstName: "Alex" }],
+  ["/convert 100 eur", "convert", { chatId, amount: "100", currency: "eur" }],
+  ["/convert 100 EUR please", "convert", { chatId, amount: "100", currency: "EUR" }],
+  ["/convert", "convert", { chatId, amount: "", currency: "" }],
   ["/foo", "suggest", { chatId, reason: "unknown-command", command: "foo" }],
   ["/погода Минск", "suggest", { chatId, reason: "unknown-command", command: "погода" }],
   ["привет", "suggest", { chatId, reason: "plain-text" }],
