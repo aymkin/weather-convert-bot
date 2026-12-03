@@ -1,0 +1,2 @@
+# rendered on demand with `mise run c4 07`; the .puml files are the source
+*.svg

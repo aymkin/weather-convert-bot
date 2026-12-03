@@ -1,0 +1,32 @@
+@startuml 03-component
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API (шаг 07)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "presentation/") {
+    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на :3002, монтирует /telegram, при TUNNEL_URL регистрирует webhook")
+    Component(router, "telegramWebhookRouter", "Hono router", "POST /telegram/webhook: проверяет секрет (иначе 401), update.message → { chatId, text, messageId }, отвечает 200")
+  }
+  Boundary(application, "application/") {
+    Component(useCase, "echoMessageUseCase", "object literal", "Текст → «Ха-ха-ха, я за тобой повторяю: …»; остальное → префикс и копия")
+  }
+  Boundary(adapters, "adapters/") {
+    Component(client, "telegramApiClient", "fetch", "call(): POST в Bot API; setWebhook, sendMessage, copyMessage")
+  }
+}
+
+Rel(telegram, router, "POST /telegram/webhook", "HTTPS")
+Rel(httpServer, router, "Монтирует под /telegram")
+Rel(httpServer, client, "setWebhook(url, secret) после старта")
+Rel(router, useCase, "execute({ chatId, text, messageId })")
+Rel(useCase, client, "sendMessage, copyMessage")
+Rel(client, telegram, "setWebhook, sendMessage, copyMessage", "HTTPS/JSON")
+
+' layout hint only: puts Telegram beside the container so the long arrows do not cross the labels
+Lay_R(router, telegram)
+
+SHOW_LEGEND()
+@enduml

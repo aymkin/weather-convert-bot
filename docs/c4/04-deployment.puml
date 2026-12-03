@@ -1,0 +1,38 @@
+@startuml 04-deployment
+!include <C4/C4_Deployment>
+
+title Deployment — локальная разработка шага 07 через туннель
+
+Deployment_Node(device, "Устройство пользователя", "iOS / Android / Desktop") {
+  Container_Ext(tgClient, "Клиент Telegram", "приложение Telegram")
+}
+
+Deployment_Node(tgdc, "Дата-центры Telegram") {
+  Container_Ext(botApi, "Telegram Bot API", "api.telegram.org")
+}
+
+Deployment_Node(cf, "Cloudflare", "edge-сеть") {
+  Container_Ext(edge, "Quick Tunnel", "HTTPS", "Публичный адрес *.trycloudflare.com, новый при каждом запуске")
+}
+
+Deployment_Node(laptop, "Ноутбук разработчика", "macOS") {
+  Deployment_Node(tunnelProc, "Процесс cloudflared", "mise run tunnel") {
+    Container(tunnel, "cloudflared", "Cloudflare Tunnel", "Держит исходящее соединение с Cloudflare и пересылает запросы на localhost:3002")
+  }
+  Deployment_Node(nodeProc, "Процесс Node.js 24", "TUNNEL_URL=… mise run dev 07") {
+    Container(app, "Bot HTTP API", "Hono", "Слушает localhost:3002")
+  }
+  Deployment_Node(opNode, "1Password", "приложение и op CLI, личный аккаунт") {
+    Container_Ext(vault, "Запись бота", "хранилище Private", "Поля credential и webhook_secret")
+  }
+}
+
+Rel(tgClient, botApi, "Сообщения", "MTProto")
+Rel(botApi, edge, "Апдейты", "HTTPS POST /telegram/webhook")
+Rel(tunnel, edge, "Постоянное исходящее соединение", "QUIC")
+Rel(tunnel, app, "Пересылает запросы", "HTTP localhost:3002")
+Rel(app, botApi, "setWebhook, sendMessage, copyMessage напрямую, мимо туннеля", "HTTPS/JSON")
+Rel(vault, app, "TELEGRAM_TOKEN, WEBHOOK_SECRET в окружение при старте", "mise secrets → fnox")
+
+SHOW_LEGEND()
+@enduml

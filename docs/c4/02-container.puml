@@ -1,0 +1,20 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+title Container — Echo Bot (шаг 07)
+
+LAYOUT_LEFT_RIGHT()
+
+Person(user, "Пользователь Telegram", "Пишет боту в приложении Telegram")
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
+
+System_Boundary(bot, "Echo Bot") {
+  Container(app, "Bot HTTP API", "Node.js 24, Hono", "Принимает webhook, проверяет секрет, отвечает через Bot API")
+}
+
+Rel(user, telegram, "Пишет сообщения, читает ответы", "приложение Telegram")
+Rel(telegram, app, "POST /telegram/webhook", "HTTPS, X-Telegram-Bot-Api-Secret-Token")
+Rel(app, telegram, "setWebhook, sendMessage, copyMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

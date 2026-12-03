@@ -1,0 +1,17 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title Context — Echo Bot (шаг 07)
+
+LAYOUT_LEFT_RIGHT()
+
+Person(user, "Пользователь Telegram", "Пишет боту в приложении Telegram")
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
+System(bot, "Echo Bot", "Отвечает на каждое сообщение: смеётся и повторяет текст или присылает копию")
+
+Rel(user, telegram, "Пишет сообщения, читает ответы", "приложение Telegram")
+Rel(telegram, bot, "Доставляет апдейты", "HTTPS webhook")
+Rel(bot, telegram, "Регистрирует webhook, отправляет ответы", "Bot API: setWebhook, sendMessage, copyMessage")
+
+SHOW_LEGEND()
+@enduml
