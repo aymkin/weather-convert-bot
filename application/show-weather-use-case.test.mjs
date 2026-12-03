@@ -27,8 +27,9 @@ test("puts a plus before warm temperatures and says when there is no wind", asyn
 const mistakes = [
   ["", /^Напишите город/],
   ["а".repeat(101), /^Слишком длинное название/],
-  ["auto:ip", /^Название города пишется буквами/],
-  ["52.37,4.89", /^Название города пишется буквами/],
+  ["Амстердам16:35", /^Название города пишется буквами, а в «Амстердам16:35» есть цифры или другие символы\. Напишите город/],
+  ["auto:ip", /^Название города пишется буквами, а в «auto:ip»/],
+  ["52.37,4.89", /^Название города пишется буквами, а в «52\.37,4\.89»/],
 ];
 
 for (const [city, expected] of mistakes) {
@@ -52,7 +53,13 @@ test("accepts names with hyphens, apostrophes, dots and accents", async (t) => {
 test("says when no place matches the name", async (t) => {
   t.mock.method(weatherApiClient, "getCurrentWeather", async () => null);
 
-  assert.match(await reply("Qwzx"), /^Не нашёл город «Qwzx»/);
+  assert.equal(await reply("Qwzx"), "Не нашёл город «Qwzx». Проверьте название, например: /weather Амстердам");
+});
+
+test("suggests the Latin name when a Russian spelling matches no place", async (t) => {
+  t.mock.method(weatherApiClient, "getCurrentWeather", async () => null);
+
+  assert.equal(await reply("Хильверсум"), "Не нашёл город «Хильверсум». Проверьте название или напишите его латиницей, например: /weather Amsterdam");
 });
 
 test("apologises when the weather service fails", async (t) => {

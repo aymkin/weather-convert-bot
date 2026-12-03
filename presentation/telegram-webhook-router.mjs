@@ -65,8 +65,9 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   }
   console.log(JSON.stringify(update, null, 2));
 
-  // only new messages get a reply; edits, reactions and the like are acknowledged and skipped
-  const message = update.message;
+  // an edited message gets a reply like a new one: Telegram shows the edited text, so the user expects an answer to it;
+  // other updates, such as the user blocking the bot, are acknowledged and skipped
+  const message = update.message ?? update.edited_message;
   if (message) {
     try {
       await handleMessage(message);

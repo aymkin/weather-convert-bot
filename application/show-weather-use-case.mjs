@@ -11,7 +11,8 @@ export const showWeatherUseCase = {
     if (!city) return this.usage;
     if (city.length > this.maxCityLength) return `Слишком длинное название: не больше ${this.maxCityLength} символов. ${this.usage}`;
     // letters only: WeatherAPI also takes coordinates, postcodes and "auto:ip", and auto:ip would reveal where the bot runs
-    if (!/^[\p{L}\p{M}\s.,'’-]+$/u.test(city)) return `Название города пишется буквами. ${this.usage}`;
+    // the reply quotes the name, so a time pasted along with it ("Амстердам16:35") shows up
+    if (!/^[\p{L}\p{M}\s.,'’-]+$/u.test(city)) return `Название города пишется буквами, а в «${city}» есть цифры или другие символы. ${this.usage}`;
 
     let weather;
     try {
@@ -20,7 +21,13 @@ export const showWeatherUseCase = {
       console.error("WeatherAPI failed:", error.message);
       return "Сервис погоды сейчас недоступен. Попробуйте чуть позже.";
     }
-    if (!weather) return `Не нашёл город «${city}». Проверьте название, например: /weather Амстердам`;
+    if (!weather) {
+      // WeatherAPI matches the start of a name and forgives no typo, and a foreign town has several Russian spellings:
+      // "Хильверсум" finds nothing where "Хилверсюм" and "Hilversum" do, so the Latin name from a map is the safe bet
+      return /\p{Script=Cyrillic}/u.test(city)
+        ? `Не нашёл город «${city}». Проверьте название или напишите его латиницей, например: /weather Amsterdam`
+        : `Не нашёл город «${city}». Проверьте название, например: /weather Амстердам`;
+    }
 
     return [
       `${weather.city}, ${weather.country}`,

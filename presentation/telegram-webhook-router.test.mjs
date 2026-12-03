@@ -99,11 +99,19 @@ test("stays quiet on plain text in a group", async () => {
   assert.equal(useCases.suggest.mock.callCount(), 0);
 });
 
-test("acknowledges an update without a message and does nothing", async () => {
-  const response = await postUpdate({ update_id: 2, edited_message: messageUpdate({ text: "/start" }).message });
+test("answers an edited message like a new one", async () => {
+  const response = await postUpdate({ update_id: 2, edited_message: messageUpdate({ text: "/weather Амстердам" }).message });
 
   assert.equal(response.status, 200);
-  assert.equal(useCases.greet.mock.callCount(), 0);
+  assert.deepEqual(inputsOf(useCases.weather), [{ chatId, city: "Амстердам" }]);
+});
+
+test("acknowledges an update without a message and does nothing", async () => {
+  // Telegram sends my_chat_member when the user blocks or unblocks the bot
+  const response = await postUpdate({ update_id: 3, my_chat_member: { chat: { id: chatId, type: "private" } } });
+
+  assert.equal(response.status, 200);
+  for (const useCase of Object.values(useCases)) assert.equal(useCase.mock.callCount(), 0);
 });
 
 test("answers 200 and apologises when handling a message fails", async (t) => {
