@@ -1,32 +1,65 @@
 @startuml 03-component
 !include <C4/C4_Component>
 
-title Component — Bot HTTP API (шаг 07)
+title Component — Bot HTTP API
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 
 Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
   Boundary(presentation, "presentation/") {
-    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на :3002, монтирует /telegram, при TUNNEL_URL регистрирует webhook")
-    Component(router, "telegramWebhookRouter", "Hono router", "POST /telegram/webhook: проверяет секрет (иначе 401), update.message → { chatId, text, messageId }, отвечает 200")
+    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Слушает PORT (3002), монтирует /telegram, при TUNNEL_URL регистрирует webhook")
+    Component(router, "telegramWebhookRouter", "Hono router", "Проверяет секрет (иначе 401), выбирает use case по команде. При ошибке извиняется и всё равно отвечает 200")
+    Component(parser, "telegramCommandParser", "регулярное выражение", "«/weather@bot New York» → { command, args }")
   }
   Boundary(application, "application/") {
-    Component(useCase, "echoMessageUseCase", "object literal", "Текст → «Ха-ха-ха, я за тобой повторяю: …»; остальное → префикс и копия")
+    Component(greet, "greetUserUseCase", "object literal", "Приветствие и список команд")
+    Component(suggest, "suggestCommandsUseCase", "object literal", "Что бот не понял, и список команд")
+    Component(weather, "showWeatherUseCase", "object literal", "Проверяет город, пишет погоду по-русски")
+    Component(convert, "convertCurrencyUseCase", "object literal", "Проверяет сумму и код, считает в долларах")
+    Component(holidays, "showHolidaysUseCase", "object literal", "Три ближайших праздника, в декабре и из следующего года")
+    Component(report, "reportFailureUseCase", "object literal", "«Что-то пошло не так»; свои ошибки только логирует")
   }
   Boundary(adapters, "adapters/") {
-    Component(client, "telegramApiClient", "fetch", "call(): POST в Bot API; setWebhook, sendMessage, copyMessage")
+    Component(telegramClient, "telegramApiClient", "fetch, таймаут 10 с", "setWebhook, sendMessage")
+    Component(weatherClient, "weatherApiClient", "fetch, таймаут 5 с", "getCurrentWeather; null, если города нет (400, код 1006)")
+    Component(frankfurterClient, "frankfurterApiClient", "fetch, таймаут 5 с", "getLatestRate; null, если нет курса (404, 422)")
+    Component(nagerClient, "nagerDateApiClient", "fetch, таймаут 5 с", "getPublicHolidays; null, если нет данных (404, 204)")
   }
 }
 
-Rel(telegram, router, "POST /telegram/webhook", "HTTPS")
-Rel(httpServer, router, "Монтирует под /telegram")
-Rel(httpServer, client, "setWebhook(url, secret) после старта")
-Rel(router, useCase, "execute({ chatId, text, messageId })")
-Rel(useCase, client, "sendMessage, copyMessage")
-Rel(client, telegram, "setWebhook, sendMessage, copyMessage", "HTTPS/JSON")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+System_Ext(nager, "Nager.Date", "date.nager.at")
 
-' layout hint only: puts Telegram beside the container so the long arrows do not cross the labels
-Lay_R(router, telegram)
+Rel_D(telegram, router, "POST /telegram/webhook", "HTTPS")
+Rel_R(httpServer, router, "Монтирует под /telegram")
+Rel_R(router, parser, "parse(text)")
+Rel_D(router, greet, "/start, /help")
+Rel_D(router, suggest, "Другая команда; текст или медиа в личке")
+Rel_D(router, weather, "/weather → { chatId, city }")
+Rel_D(router, convert, "/convert → { chatId, amount, currency }")
+Rel_D(router, holidays, "/holidays → { chatId, countryCode }")
+Rel_D(router, report, "Use case бросил ошибку")
+Rel_L(suggest, greet, "commandsHelp")
+Rel_D(weather, weatherClient, "getCurrentWeather")
+Rel_D(convert, frankfurterClient, "getLatestRate")
+Rel_D(holidays, nagerClient, "getPublicHolidays")
+Rel_D(application, telegramClient, "sendMessage: каждый use case отвечает в чат сам")
+Rel_D(httpServer, telegramClient, "setWebhook после старта")
+Rel_U(telegramClient, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
+Rel_D(weatherClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
+Rel_D(frankfurterClient, frankfurter, "GET /v1/latest", "HTTPS/JSON")
+Rel_D(nagerClient, nager, "GET /api/v3/PublicHolidays", "HTTPS/JSON")
+
+' layout hints only, no meaning: the use cases in the order of the commands, each client under its use case
+Lay_R(greet, suggest)
+Lay_R(suggest, weather)
+Lay_R(weather, convert)
+Lay_R(convert, holidays)
+Lay_R(holidays, report)
+Lay_R(telegramClient, weatherClient)
+Lay_R(weatherClient, frankfurterClient)
+Lay_R(frankfurterClient, nagerClient)
 
 SHOW_LEGEND()
 @enduml

@@ -1,20 +1,26 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Container — Echo Bot (шаг 07)
+title Container — Weather Convert Bot
 
 LAYOUT_LEFT_RIGHT()
 
-Person(user, "Пользователь Telegram", "Пишет боту в приложении Telegram")
+Person(user, "Пользователь Telegram", "Пишет боту команды в приложении Telegram")
 System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+System_Ext(nager, "Nager.Date", "date.nager.at")
 
-System_Boundary(bot, "Echo Bot") {
-  Container(app, "Bot HTTP API", "Node.js 24, Hono", "Принимает webhook, проверяет секрет, отвечает через Bot API")
+System_Boundary(bot, "Weather Convert Bot") {
+  Container(app, "Bot HTTP API", "Node.js 24, Hono", "Принимает webhook, проверяет секрет, разбирает команду и отвечает через Bot API")
 }
 
-Rel(user, telegram, "Пишет сообщения, читает ответы", "приложение Telegram")
+Rel(user, telegram, "Пишет команды, читает ответы", "приложение Telegram")
 Rel(telegram, app, "POST /telegram/webhook", "HTTPS, X-Telegram-Bot-Api-Secret-Token")
-Rel(app, telegram, "setWebhook, sendMessage, copyMessage", "HTTPS/JSON")
+Rel(app, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
+Rel(app, weatherApi, "GET /v1/current.json", "HTTPS/JSON, ключ WEATHER_API_KEY")
+Rel(app, frankfurter, "GET /v1/latest", "HTTPS/JSON")
+Rel(app, nager, "GET /api/v3/PublicHolidays/{год}/{код}", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

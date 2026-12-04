@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+
+# Secrets come from environment variables (see README); a local .env must never reach git
+.env
+.env.local

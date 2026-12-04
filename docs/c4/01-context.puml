@@ -1,17 +1,23 @@
 @startuml 01-context
 !include <C4/C4_Context>
 
-title Context — Echo Bot (шаг 07)
+title Context — Weather Convert Bot
 
 LAYOUT_LEFT_RIGHT()
 
-Person(user, "Пользователь Telegram", "Пишет боту в приложении Telegram")
+Person(user, "Пользователь Telegram", "Пишет боту команды в приложении Telegram")
 System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
-System(bot, "Echo Bot", "Отвечает на каждое сообщение: смеётся и повторяет текст или присылает копию")
+System(bot, "Weather Convert Bot", "Отвечает на /start, /weather, /convert и /holidays, на остальное — подсказкой. Не падает и не молчит")
+System_Ext(weatherApi, "WeatherAPI.com", "Погода сейчас по названию города, нужен ключ")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ, без ключа")
+System_Ext(nager, "Nager.Date", "Праздники около 200 стран, без ключа")
 
-Rel(user, telegram, "Пишет сообщения, читает ответы", "приложение Telegram")
+Rel(user, telegram, "Пишет команды, читает ответы", "приложение Telegram")
 Rel(telegram, bot, "Доставляет апдейты", "HTTPS webhook")
-Rel(bot, telegram, "Регистрирует webhook, отправляет ответы", "Bot API: setWebhook, sendMessage, copyMessage")
+Rel(bot, telegram, "Регистрирует webhook, отправляет ответы", "Bot API: setWebhook, sendMessage")
+Rel(bot, weatherApi, "Погода в городе", "HTTPS/JSON")
+Rel(bot, frankfurter, "Курс валюты к доллару", "HTTPS/JSON")
+Rel(bot, nager, "Праздники страны за год", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml
