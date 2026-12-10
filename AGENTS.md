@@ -1,6 +1,6 @@
 # 12-bot-in-production
 
-Homework 2 (`notes/w02/hw2-bot-in-production.md`), begun as a copy of step 11 and published as branch `week2` of `aymkin/weather-convert-bot`. `src/` implements specs 01 and 02 (`/start`, `/convert`, `/weather` and the reply to anything else): three layers, Telegram webhook on Hono.
+Homework 2 (`notes/w02/hw2-bot-in-production.md`), begun as a copy of step 11 and published as branch `week2` of `aymkin/weather-convert-bot`. `src/` implements specs 01–05 (`/start`, `/convert`, `/weather`, `/joke`, `/dog`, `/fact` and the reply to anything else) and `GET /health`: three layers, Telegram webhook on Hono.
 
 Run from the repo root: `mise run dev 12`. With a tunnel: `mise run tunnel`, then `TUNNEL_URL=https://….trycloudflare.com mise run dev 12`; afterwards `mise run webhook-off`.
 

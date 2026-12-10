@@ -26,4 +26,9 @@ export const telegramApiClient = {
   sendMessage(chatId, text) {
     return this.call("sendMessage", { chat_id: chatId, text });
   },
+
+  // Telegram downloads the photo from the address itself; when it cannot, the answer is ok: false
+  sendPhoto(chatId, url) {
+    return this.call("sendPhoto", { chat_id: chatId, photo: url });
+  },
 };

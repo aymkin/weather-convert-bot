@@ -3,6 +3,9 @@ import { Hono } from "hono";
 import { startGreetingUseCase } from "../application/start-greeting-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
+import { getJokeUseCase } from "../application/get-joke-use-case.mjs";
+import { getDogPhotoUseCase } from "../application/get-dog-photo-use-case.mjs";
+import { getFactUseCase } from "../application/get-fact-use-case.mjs";
 import { unrecognizedMessageUseCase } from "../application/unrecognized-message-use-case.mjs";
 
 const secret = process.env.WEBHOOK_SECRET;
@@ -35,6 +38,13 @@ function parseConvertWords(words) {
   return { amount, from, to };
 }
 
+// ["programming"] → { category: "programming", extra: undefined }; ["programming", "please"] → extra: "please",
+// which the use case reads as a wrong format (spec 03, FR-2.5); no words leave both undefined
+function parseJokeWords(words) {
+  const [category, ...rest] = words;
+  return { category, extra: rest.length ? rest.join(" ") : undefined };
+}
+
 // the first word picks the scenario; a new command is one more case here, plus its use case and presenter (spec 01, NFR-5)
 function routeMessage(message) {
   const chatId = message.chat.id;
@@ -48,6 +58,13 @@ function routeMessage(message) {
     case "/weather":
       // every word is the city, so a name of several words works: "New York" (spec 02, FR-2.1)
       return getWeatherUseCase.execute({ chatId, city: words.join(" ") || undefined });
+    case "/joke":
+      return getJokeUseCase.execute({ chatId, ...parseJokeWords(words) });
+    // /dog and /fact take no arguments: the words after them are ignored (spec 04 and 05, FR-2)
+    case "/dog":
+      return getDogPhotoUseCase.execute({ chatId });
+    case "/fact":
+      return getFactUseCase.execute({ chatId });
     default:
       // plain text, an unknown command, a sticker or a photo
       return unrecognizedMessageUseCase.execute({ chatId });

@@ -10,6 +10,8 @@ export const httpServer = {
 
   start() {
     const app = new Hono();
+    // only shows the process is up: no secret, no outside call, no configuration in the body
+    app.get("/health", (c) => c.json({ status: "ok" }));
     app.route("/telegram", telegramWebhookRouter);
     app.notFound((c) => c.text("Not Found", 404));
 
