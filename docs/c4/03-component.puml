@@ -1,65 +1,66 @@
 @startuml 03-component
 !include <C4/C4_Component>
 
-title Component — Bot HTTP API
+title Component — Bot HTTP API, обзор (шаг 12)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 
 Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
-  Boundary(presentation, "presentation/") {
-    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Слушает PORT (3002), монтирует /telegram, при TUNNEL_URL регистрирует webhook")
-    Component(router, "telegramWebhookRouter", "Hono router", "Проверяет секрет (иначе 401), выбирает use case по команде. При ошибке извиняется и всё равно отвечает 200")
-    Component(parser, "telegramCommandParser", "регулярное выражение", "«/weather@bot New York» → { command, args }")
+  Boundary(presentation, "src/presentation/") {
+    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на PORT (3002), монтирует /telegram, при TUNNEL_URL регистрирует webhook с WEBHOOK_SECRET")
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "Проверяет секрет (иначе 401). Выбирает сценарий по первому слову сообщения: регистр, @имя_бота и лишние пробелы не важны. Аргументы разбирает в простые данные, что не разобралось — undefined. Правку с текстом обрабатывает как новое сообщение; правку без текста и апдейт без сообщения оставляет без ответа. Telegram всегда получает 200")
+    Component(startGreetingPresenter, "startGreetingPresenter", "object literal", "Приветствие с примерами /convert и /weather")
+    Component(convertCurrencyPresenter, "convertCurrencyPresenter", "object literal", "Пересчёт с курсом и датой, ошибки с подсказкой формата")
+    Component(getWeatherPresenter, "getWeatherPresenter", "object literal", "Погода в три строки, ошибки с подсказкой формата")
+    Component(unrecognizedMessagePresenter, "unrecognizedMessagePresenter", "object literal", "«Рад буду помочь, выбери команду» и список команд")
   }
-  Boundary(application, "application/") {
-    Component(greet, "greetUserUseCase", "object literal", "Приветствие и список команд")
-    Component(suggest, "suggestCommandsUseCase", "object literal", "Что бот не понял, и список команд")
-    Component(weather, "showWeatherUseCase", "object literal", "Проверяет город, пишет погоду по-русски")
-    Component(convert, "convertCurrencyUseCase", "object literal", "Проверяет сумму и код, считает в долларах")
-    Component(holidays, "showHolidaysUseCase", "object literal", "Три ближайших праздника, в декабре и из следующего года")
-    Component(report, "reportFailureUseCase", "object literal", "«Что-то пошло не так»; свои ошибки только логирует")
+  Boundary(application, "src/application/") {
+    Component(startGreeting, "startGreetingUseCase", "object literal", "Приветствует по имени из профиля")
+    Component(convertCurrency, "convertCurrencyUseCase", "object literal", "Проверяет сумму и коды валют, берёт курс, выбирает ответ")
+    Component(getWeather, "getWeatherUseCase", "object literal", "Проверяет, что город указан, берёт погоду, выбирает ответ")
+    Component(unrecognizedMessage, "unrecognizedMessageUseCase", "object literal", "Отвечает списком команд, чтобы пользователь не встретил тишину")
+    note as commonLinks
+      **Связи, общие для всех четырёх use case'ов, свёрнуты сюда:**
+      * текст ответа use case берёт у своего presenter'а:
+        временное исключение из правила зависимостей, до портов (AGENTS.md);
+      * ответ отправляет через telegramApiClient.sendMessage(chatId, текст).
+      Данные на стрелках и методы presenter'ов — на диаграммах сценариев:
+      03-component-convert-currency, 03-component-get-weather,
+      03-component-simple-replies.
+    end note
   }
-  Boundary(adapters, "adapters/") {
-    Component(telegramClient, "telegramApiClient", "fetch, таймаут 10 с", "setWebhook, sendMessage")
-    Component(weatherClient, "weatherApiClient", "fetch, таймаут 5 с", "getCurrentWeather; null, если города нет (400, код 1006)")
-    Component(frankfurterClient, "frankfurterApiClient", "fetch, таймаут 5 с", "getLatestRate; null, если нет курса (404, 422)")
-    Component(nagerClient, "nagerDateApiClient", "fetch, таймаут 5 с", "getPublicHolidays; null, если нет данных (404, 204)")
+  Boundary(adapters, "src/adapters/") {
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "setWebhook, sendMessage")
+    Component(frankfurterClient, "frankfurterApiClient", "fetch, без ключа", "getRate(из, в)")
+    Component(weatherClient, "weatherApiClient", "fetch, WEATHER_API_KEY", "getCurrentWeather(город)")
   }
 }
 
-System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
-System_Ext(nager, "Nager.Date", "date.nager.at")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
 
 Rel_D(telegram, router, "POST /telegram/webhook", "HTTPS")
 Rel_R(httpServer, router, "Монтирует под /telegram")
-Rel_R(router, parser, "parse(text)")
-Rel_D(router, greet, "/start, /help")
-Rel_D(router, suggest, "Другая команда; текст или медиа в личке")
-Rel_D(router, weather, "/weather → { chatId, city }")
-Rel_D(router, convert, "/convert → { chatId, amount, currency }")
-Rel_D(router, holidays, "/holidays → { chatId, countryCode }")
-Rel_D(router, report, "Use case бросил ошибку")
-Rel_L(suggest, greet, "commandsHelp")
-Rel_D(weather, weatherClient, "getCurrentWeather")
-Rel_D(convert, frankfurterClient, "getLatestRate")
-Rel_D(holidays, nagerClient, "getPublicHolidays")
-Rel_D(application, telegramClient, "sendMessage: каждый use case отвечает в чат сам")
+Rel_D(router, startGreeting, "/start")
+Rel_D(router, convertCurrency, "/convert")
+Rel_D(router, getWeather, "/weather")
+Rel_D(router, unrecognizedMessage, "Всё остальное")
+Rel_D(convertCurrency, frankfurterClient, "getRate")
+Rel_D(getWeather, weatherClient, "getCurrentWeather")
 Rel_D(httpServer, telegramClient, "setWebhook после старта")
 Rel_U(telegramClient, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
+Rel_D(frankfurterClient, frankfurter, "GET /v2/rate/{из}/{в}", "HTTPS/JSON")
 Rel_D(weatherClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
-Rel_D(frankfurterClient, frankfurter, "GET /v1/latest", "HTTPS/JSON")
-Rel_D(nagerClient, nager, "GET /api/v3/PublicHolidays", "HTTPS/JSON")
 
-' layout hints only, no meaning: the use cases in the order of the commands, each client under its use case
-Lay_R(greet, suggest)
-Lay_R(suggest, weather)
-Lay_R(weather, convert)
-Lay_R(convert, holidays)
-Lay_R(holidays, report)
-Lay_R(telegramClient, weatherClient)
-Lay_R(weatherClient, frankfurterClient)
-Lay_R(frankfurterClient, nagerClient)
+' layout hints only, no meaning: the presenters in one row, the use cases in one row, the clients in one row
+Lay_R(startGreetingPresenter, convertCurrencyPresenter)
+Lay_R(convertCurrencyPresenter, getWeatherPresenter)
+Lay_R(getWeatherPresenter, unrecognizedMessagePresenter)
+Lay_R(startGreeting, convertCurrency)
+Lay_R(convertCurrency, getWeather)
+Lay_R(getWeather, unrecognizedMessage)
+Lay_R(telegramClient, frankfurterClient)
+Lay_R(frankfurterClient, weatherClient)
 
 SHOW_LEGEND()
 @enduml

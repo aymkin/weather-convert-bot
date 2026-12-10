@@ -1,0 +1,35 @@
+@startuml 03-component-get-weather
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API: погода в городе по /weather (шаг 12)
+
+AddRelTag("presenterException", $lineStyle = DashedLine(), $legendText = "use case → свой presenter: временное исключение до портов")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "src/presentation/") {
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "Разбирает /weather <город>: город — все слова после команды через один пробел (New York); без слов — undefined")
+    Component(getWeatherPresenter, "getWeatherPresenter", "object literal", "Тексты ответов по ТЗ: город и страна, как их вернул сервис, местное время, погода на русском, в три строки; к ошибкам — подсказка формата")
+  }
+  Boundary(application, "src/application/") {
+    Component(getWeather, "getWeatherUseCase", "object literal", "Проверяет, что город указан, берёт погоду и по результату выбирает метод presenter'а")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(weatherClient, "weatherApiClient", "fetch, WEATHER_API_KEY", "getCurrentWeather(город) → { city, country, localTime, condition, temperatureC, feelsLikeC, windKph, humidity }. Код 1006 и город с двоеточием — ошибка CITY_NOT_FOUND; сбой, ответ без полей или таймаут 5 с — ошибка без кода")
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "sendMessage(chatId, текст)")
+  }
+}
+
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
+
+Rel_D(telegram, router, "POST /telegram/webhook: /weather New York", "HTTPS")
+Rel_D(router, getWeather, "execute({ chatId, city })")
+Rel_U(getWeather, getWeatherPresenter, "weather, cityMissing, cityNotFound, weatherUnavailable", $tags = "presenterException")
+Rel_D(getWeather, weatherClient, "getCurrentWeather(city)")
+Rel_D(weatherClient, weatherApi, "GET /v1/current.json?q=<город>&lang=ru", "HTTPS/JSON, ключ в параметре key")
+Rel_D(getWeather, telegramClient, "sendMessage(chatId, текст)")
+Rel_U(telegramClient, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

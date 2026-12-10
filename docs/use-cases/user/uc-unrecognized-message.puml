@@ -1,0 +1,25 @@
+@startuml UC_UnrecognizedMessage
+title Сценарий — Непонятное сообщение
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+user -> system : Пишет непонятное: «привет», /foo, стикер или фото
+activate system
+system --> user : "Рад буду помочь, выбери команду:\n/convert <сумма> <из валюты> <в валюту> — конвертация, например /convert 100 USD EUR\n/weather <город> — погода сейчас, например /weather Минск"
+deactivate system
+
+note right of system
+    Фраза «Рад буду помочь, выбери команду»
+    обязательна (ТЗ 01: FR-4; ТЗ 02: FR-4)
+end note
+
+note over user, system
+    Пользователь не остаётся без ответа: на любой непонятный запрос
+    бот подсказывает доступные команды (ТЗ 01: US-3, AC-2 – AC-4).
+    Эхо-ответ «🐒 I repeat after you» больше не приходит (ТЗ 01: FR-1.5, AC-11).
+    На отредактированное сообщение бот отвечает так же, как на новое
+    (ТЗ 01: FR-1.4, исправлено 9 декабря 2026).
+end note
+
+@enduml

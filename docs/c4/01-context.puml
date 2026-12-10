@@ -1,23 +1,21 @@
 @startuml 01-context
 !include <C4/C4_Context>
 
-title Context — Weather Convert Bot
+title Context — Currency & Weather Telegram Bot (шаг 12)
 
 LAYOUT_LEFT_RIGHT()
 
-Person(user, "Пользователь Telegram", "Пишет боту команды в приложении Telegram")
+Person(user, "Пользователь Telegram", "Пишет боту в личке или в группе, где есть бот")
 System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
-System(bot, "Weather Convert Bot", "Отвечает на /start, /weather, /convert и /holidays, на остальное — подсказкой. Не падает и не молчит")
-System_Ext(weatherApi, "WeatherAPI.com", "Погода сейчас по названию города, нужен ключ")
-System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ, без ключа")
-System_Ext(nager, "Nager.Date", "Праздники около 200 стран, без ключа")
+System(bot, "Currency & Weather Telegram Bot", "Приветствует по /start, пересчитывает валюты по /convert, показывает погоду по /weather, на остальное подсказывает команды")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют, без ключа")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода в городе, нужен ключ")
 
-Rel(user, telegram, "Пишет команды, читает ответы", "приложение Telegram")
+Rel(user, telegram, "/start, /convert, /weather или любое другое сообщение; читает ответы", "приложение Telegram")
 Rel(telegram, bot, "Доставляет апдейты", "HTTPS webhook")
 Rel(bot, telegram, "Регистрирует webhook, отправляет ответы", "Bot API: setWebhook, sendMessage")
-Rel(bot, weatherApi, "Погода в городе", "HTTPS/JSON")
-Rel(bot, frankfurter, "Курс валюты к доллару", "HTTPS/JSON")
-Rel(bot, nager, "Праздники страны за год", "HTTPS/JSON")
+Rel(bot, frankfurter, "Курс одной валюты к другой", "HTTPS/JSON")
+Rel(bot, weatherApi, "Погода сейчас в городе", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

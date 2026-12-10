@@ -1,0 +1,35 @@
+@startuml 03-component-simple-replies
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API: приветствие по /start и непонятное сообщение (шаг 12)
+
+AddRelTag("presenterException", $lineStyle = DashedLine(), $legendText = "use case → свой presenter: временное исключение до портов")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "src/presentation/") {
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "/start берёт имя из профиля, его может не быть. Всё остальное — текст, незнакомая команда, стикер, фото, геопозиция — уходит в ответ по умолчанию")
+    Component(startGreetingPresenter, "startGreetingPresenter", "object literal", "Приветствие по имени или без него, примеры /convert 100 USD EUR и /weather Минск")
+    Component(unrecognizedMessagePresenter, "unrecognizedMessagePresenter", "object literal", "«Рад буду помочь, выбери команду» и обе команды с примерами")
+  }
+  Boundary(application, "src/application/") {
+    Component(startGreeting, "startGreetingUseCase", "object literal", "Приветствует по имени из профиля")
+    Component(unrecognizedMessage, "unrecognizedMessageUseCase", "object literal", "Отвечает списком команд, чтобы пользователь не встретил тишину")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "sendMessage(chatId, текст)")
+  }
+}
+
+Rel_D(telegram, router, "POST /telegram/webhook", "HTTPS")
+Rel_D(router, startGreeting, "/start → execute({ chatId, firstName })")
+Rel_D(router, unrecognizedMessage, "Всё остальное → execute({ chatId })")
+Rel_U(startGreeting, startGreetingPresenter, "greeting(firstName)", $tags = "presenterException")
+Rel_U(unrecognizedMessage, unrecognizedMessagePresenter, "commandList()", $tags = "presenterException")
+Rel_D(startGreeting, telegramClient, "sendMessage(chatId, текст)")
+Rel_D(unrecognizedMessage, telegramClient, "sendMessage(chatId, текст)")
+Rel_U(telegramClient, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml
