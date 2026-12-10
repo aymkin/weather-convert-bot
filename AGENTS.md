@@ -51,6 +51,7 @@ Run from the repo root: `mise run dev 12`. With a tunnel: `mise run tunnel`, the
 
 - The webhook route checks `X-Telegram-Bot-Api-Secret-Token` first, in constant time, before reading the update; a mismatch answers 401.
 - An edit with text (`edited_message.text`) is routed like a new message: users fix a typo by editing the command they sent (spec 01, FR-1.4). An edit without text, such as a moving live location, gets no reply.
+- A service message (`group_chat_created`, `new_chat_members`, `pinned_message` and the like in `serviceMessageFields`) gets no reply: Telegram wrote it, not a person (spec 01, FR-1.4, 10 Dec).
 - Every update Telegram sends is acknowledged with a 2xx: also the ones that need no reply (the bot blocked, a channel post) and the ones whose handling failed. A non-2xx makes Telegram retry.
 - The webhook is registered only after the port listens; the public address comes from `TUNNEL_URL`, never from code.
 

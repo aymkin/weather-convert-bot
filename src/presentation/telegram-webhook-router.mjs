@@ -14,6 +14,21 @@ if (!secret) {
 }
 const expectedSecret = Buffer.from(secret);
 
+// what Telegram writes into a group on its own: no person sent these, so they get no reply (spec 01, FR-1.4, 10 Dec)
+const serviceMessageFields = [
+  "group_chat_created",
+  "supergroup_chat_created",
+  "new_chat_members",
+  "left_chat_member",
+  "new_chat_title",
+  "new_chat_photo",
+  "delete_chat_photo",
+  "pinned_message",
+  "migrate_to_chat_id",
+  "migrate_from_chat_id",
+  "message_auto_delete_timer_changed",
+];
+
 // constant-time comparison: the response time must not reveal how many characters matched
 function isTelegramSecret(header) {
   const given = Buffer.from(header ?? "");
@@ -89,9 +104,9 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   console.log(JSON.stringify(update, null, 2));
 
   // an edited text is answered like a new message (spec 01, FR-1.4); an edit without text, such as a moving live location,
-  // and an update without a message, such as the user blocking the bot, get no reply
+  // an update without a message, such as the user blocking the bot, and a service message get no reply
   const message = update.message ?? (update.edited_message?.text ? update.edited_message : undefined);
-  if (message) {
+  if (message && !serviceMessageFields.some((field) => field in message)) {
     try {
       await routeMessage(message);
     } catch (error) {
