@@ -10,8 +10,9 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 |---|---|
 | `src/` | The code: `index.mjs`, `config.mjs` and one folder per layer |
 | `mise.toml` | Node version, `.env` loading and the `dev` and `start` tasks for running this folder on its own |
+| `render.yaml` | Render Blueprint of the production web service: build and start commands, `/health` check, a build filter so a docs-only push does not redeploy, and the secrets as `sync: false` (their values live only in Render) |
 | `.env.example` | The environment variables the app reads, without values; `.env` and `.env.local` stay out of git |
-| `docs/c4/` | C4 diagrams in PlantUML: the approved design of the implemented code. The component level is the overview `03-component.puml` plus one diagram per scenario, `03-component-<scenario>.puml`; scenarios of one shape share a file, as `/start` and the default reply share `simple-replies`. An element has the same alias, name and technology in every file |
+| `docs/c4/` | C4 diagrams in PlantUML: the approved design of the implemented code. The component level is the overview `03-component.puml` plus one diagram per scenario, `03-component-<scenario>.puml`; scenarios of one shape share a file, as `/start` and the default reply share `simple-replies`. Deployment has two diagrams: `04-deployment-local.puml` (a laptop and a tunnel) and `04-deployment-production.puml` (Render). An element has the same alias, name and technology in every file |
 | `docs/specs/` | Business specs in Russian: what the bot should do. Change one only on the business's decision, and keep the old wording beside the new one, struck through, with the date, the reason and who decided |
 | `docs/use-cases/user/` | Use case diagrams drawn from the specs with the course skill `in-arch-use-case-diagrams`: the user and the bot as one black box, one file per scenario. Another role gets its own folder next to `user/` |
 
