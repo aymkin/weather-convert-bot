@@ -1,21 +1,27 @@
 @startuml 01-context
 !include <C4/C4_Context>
 
-title Context — Currency & Weather Telegram Bot (шаг 12)
+title Context — Currency, Weather & Fun Telegram Bot (шаг 12)
 
 LAYOUT_LEFT_RIGHT()
 
 Person(user, "Пользователь Telegram", "Пишет боту в личке или в группе, где есть бот")
 System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
-System(bot, "Currency & Weather Telegram Bot", "Приветствует по /start, пересчитывает валюты по /convert, показывает погоду по /weather, на остальное подсказывает команды")
+System(bot, "Currency, Weather & Fun Telegram Bot", "Приветствует по /start, пересчитывает валюты по /convert, показывает погоду по /weather, присылает шутку по /joke, фото собаки по /dog и факт по /fact, на остальное подсказывает команды")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют, без ключа")
 System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода в городе, нужен ключ")
+System_Ext(jokeApi, "JokeAPI", "Безопасные шутки по категориям, без ключа")
+System_Ext(dogCeo, "Dog CEO", "Случайные фото собак, без ключа")
+System_Ext(uselessFacts, "Useless Facts", "Случайные бесполезные факты, без ключа")
 
-Rel(user, telegram, "/start, /convert, /weather или любое другое сообщение; читает ответы", "приложение Telegram")
+Rel(user, telegram, "/start, /convert, /weather, /joke, /dog, /fact или любое другое сообщение; читает ответы и смотрит фото", "приложение Telegram")
 Rel(telegram, bot, "Доставляет апдейты", "HTTPS webhook")
-Rel(bot, telegram, "Регистрирует webhook, отправляет ответы", "Bot API: setWebhook, sendMessage")
+Rel(bot, telegram, "Регистрирует webhook, отправляет ответы и фото", "Bot API: setWebhook, sendMessage, sendPhoto")
 Rel(bot, frankfurter, "Курс одной валюты к другой", "HTTPS/JSON")
 Rel(bot, weatherApi, "Погода сейчас в городе", "HTTPS/JSON")
+Rel(bot, jokeApi, "Шутка из категории или из любой", "HTTPS/JSON")
+Rel(bot, dogCeo, "Адрес случайного фото собаки", "HTTPS/JSON")
+Rel(bot, uselessFacts, "Случайный факт", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

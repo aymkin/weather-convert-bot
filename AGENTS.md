@@ -17,15 +17,16 @@ Run from the repo root: `mise run dev 12`. With a tunnel: `mise run tunnel`, the
 
 | Folder | Responsibility | Object |
 |---|---|---|
-| `src/presentation/` | How the app is driven and what the user reads: HTTP server, webhook route, registering the webhook, one presenter per scenario | `httpServer`, `telegramWebhookRouter`, `startGreetingPresenter`, `convertCurrencyPresenter`, `getWeatherPresenter`, `unrecognizedMessagePresenter` |
-| `src/application/` | Business scenarios: what the input means, which reply goes to whom, and sending it. One object per scenario | `startGreetingUseCase`, `convertCurrencyUseCase`, `getWeatherUseCase`, `unrecognizedMessageUseCase` |
-| `src/adapters/` | External systems over HTTP: Telegram Bot API, Frankfurter, WeatherAPI.com. Knows nothing about message meaning | `telegramApiClient`, `frankfurterApiClient`, `weatherApiClient` |
+| `src/presentation/` | How the app is driven and what the user reads: HTTP server, `GET /health`, webhook route, registering the webhook, one presenter per scenario | `httpServer`, `telegramWebhookRouter`, `startGreetingPresenter`, `convertCurrencyPresenter`, `getWeatherPresenter`, `getJokePresenter`, `getDogPhotoPresenter`, `getFactPresenter`, `unrecognizedMessagePresenter` |
+| `src/application/` | Business scenarios: what the input means, which reply goes to whom, and sending it. One object per scenario | `startGreetingUseCase`, `convertCurrencyUseCase`, `getWeatherUseCase`, `getJokeUseCase`, `getDogPhotoUseCase`, `getFactUseCase`, `unrecognizedMessageUseCase` |
+| `src/adapters/` | External systems over HTTP: Telegram Bot API, Frankfurter, WeatherAPI.com, JokeAPI, Dog CEO, Useless Facts. Knows nothing about message meaning | `telegramApiClient`, `frankfurterApiClient`, `weatherApiClient`, `jokeApiClient`, `dogCeoApiClient`, `uselessFactsApiClient` |
 
 ## Parse, validate, present
 
 - The router **parses** Telegram's format into plain data: the command word, the `@botname` suffix, the words after the command, a decimal comma. What does not parse stays `undefined`: `/convert 12,5 eur rub` → `{ chatId, amount: 12.5, from: "eur", to: "rub" }`, while `/convert abc eur rub` gives `amount: undefined`.
 - The use case **validates** meaning (a positive finite amount, the shape of a currency code), calls the adapters and picks the presenter method for the reply.
 - The presenter **formats**: one method per business result (`converted`, `cityNotFound`), plain data in, a string out, no I/O and no decisions. Every reply text lives in a presenter, so `src/application/` holds no Russian.
+- A reply that is not text is sent by the use case too: `getDogPhotoUseCase` passes the image URL to `telegramApiClient.sendPhoto(chatId, url)`, and when Telegram refuses it (`ok: false` or a failed call) it sends the presenter's text instead (spec 04). The presenter holds only texts; a photo has no caption.
 - A presenter is named after its use case: `convertCurrencyUseCase` → `convertCurrencyPresenter` in `src/presentation/convert-currency-presenter.mjs`.
 
 ## Dependency rules
@@ -35,6 +36,16 @@ Run from the repo root: `mise run dev 12`. With a tunnel: `mise run tunnel`, the
 - application imports from presentation only its own presenter (`convertCurrencyUseCase` → `convertCurrencyPresenter`): a temporary exception, see Planned evolution. A presenter imports nothing.
 - adapters import nothing from the project.
 - `src/index.mjs` holds no logic: it only starts the presentation layer.
+
+## Adapter rules
+
+- An adapter tells a business result from an outage by the body, not by the status alone, and throws an error with a `code` for the business result: JokeAPI answers an unknown category, or one without safe jokes, with HTTP 400 and `error: true`, which is `NO_JOKES` (spec 03); any other non-2xx, a body that is not JSON or lacks the fields, or the timeout is an error without a code, which the use case turns into "service unavailable".
+- A value from the user goes into a URL through `encodeURIComponent` or `URLSearchParams`, never pasted in raw.
+- Every call has `timeoutMs` (5 s for the content services, 10 s for Telegram).
+
+## HTTP rules
+
+- `GET /health` answers 200 `{"status":"ok"}` from `httpServer`: no secret check, no outside call and no configuration value in the body. It only shows the process is up; the course mentor and the host check it.
 
 ## Webhook rules
 
