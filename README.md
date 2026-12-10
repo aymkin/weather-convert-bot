@@ -79,7 +79,16 @@ Telegram-бот: конвертирует валюты, показывает п�
 
 ## Запуск
 
-Из корня курса: `mise run dev 12`, с туннелем — `mise run tunnel` и `TUNNEL_URL=https://….trycloudflare.com mise run dev 12`. Секреты `TELEGRAM_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY` приходят из переменных окружения.
+Бот читает настройки только из переменных окружения, их собирает `src/config.mjs`. Без `TELEGRAM_TOKEN`, `WEBHOOK_SECRET` или `WEATHER_API_KEY` он падает на старте и называет, каких переменных нет.
+
+Локально переменные подставляет [mise](https://mise.jdx.dev/):
+
+1. `cp .env.example .env` и заполнить `.env`. Он в `.gitignore`, в git попадает только шаблон.
+2. `bun install`.
+3. В одном терминале `cloudflared tunnel --url http://localhost:3002`, в `.env` вписать выданный адрес в `TUNNEL_URL`.
+4. `mise run dev`: бот стартует, перезапускается при сохранении и регистрирует webhook на адрес туннеля.
+
+Локальный запуск перехватывает webhook у продакшена. Продакшен забирает его обратно при следующем рестарте или деплое.
 
 ## Документация
 

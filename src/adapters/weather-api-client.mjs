@@ -1,7 +1,4 @@
-const key = process.env.WEATHER_API_KEY;
-if (!key) {
-  throw new Error("WEATHER_API_KEY is not set: run `mise run start <step>`, fnox reads it from 1Password (see the root fnox.toml)");
-}
+import { config } from "../config.mjs";
 
 // WeatherAPI.com: current weather for a place name in any language
 export const weatherApiClient = {
@@ -22,7 +19,7 @@ export const weatherApiClient = {
 
     let response;
     try {
-      response = await fetch(`${this.baseUrl}/current.json?${new URLSearchParams({ key, q: city, lang: this.lang })}`, {
+      response = await fetch(`${this.baseUrl}/current.json?${new URLSearchParams({ key: config.weatherApiKey, q: city, lang: this.lang })}`, {
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {

@@ -1,14 +1,11 @@
-const token = process.env.TELEGRAM_TOKEN;
-if (!token) {
-  throw new Error("TELEGRAM_TOKEN is not set: run `mise run start <step>`, fnox reads it from 1Password (see the root fnox.toml)");
-}
+import { config } from "../config.mjs";
 
 export const telegramApiClient = {
   // a hung Bot API would hold the webhook request open, and Telegram would deliver the same update again
   timeoutMs: 10_000,
 
   async call(method, params) {
-    const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    const response = await fetch(`https://api.telegram.org/bot${config.telegramToken}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),

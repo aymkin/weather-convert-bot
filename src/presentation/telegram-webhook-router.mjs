@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
+import { config } from "../config.mjs";
 import { startGreetingUseCase } from "../application/start-greeting-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
@@ -8,11 +9,7 @@ import { getDogPhotoUseCase } from "../application/get-dog-photo-use-case.mjs";
 import { getFactUseCase } from "../application/get-fact-use-case.mjs";
 import { unrecognizedMessageUseCase } from "../application/unrecognized-message-use-case.mjs";
 
-const secret = process.env.WEBHOOK_SECRET;
-if (!secret) {
-  throw new Error("WEBHOOK_SECRET is not set: run `mise run dev <step>`, fnox reads it from 1Password (see the root fnox.toml)");
-}
-const expectedSecret = Buffer.from(secret);
+const expectedSecret = Buffer.from(config.webhookSecret);
 
 // what Telegram writes into a group on its own: no person sent these, so they get no reply (spec 01, FR-1.4, 10 Dec)
 const serviceMessageFields = [

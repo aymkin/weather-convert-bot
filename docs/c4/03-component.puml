@@ -8,7 +8,7 @@ Person(checker, "Проверяющий", "Ментор курса или про
 
 Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
   Boundary(presentation, "src/presentation/") {
-    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на PORT (3002), монтирует /telegram, отвечает на GET /health, при TUNNEL_URL регистрирует webhook с WEBHOOK_SECRET")
+    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на PORT (3002), монтирует /telegram, отвечает на GET /health, при публичном адресе (TUNNEL_URL или RENDER_EXTERNAL_URL) регистрирует webhook с WEBHOOK_SECRET")
     Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "Проверяет секрет (иначе 401). Выбирает сценарий по первому слову сообщения: регистр, @имя_бота и лишние пробелы не важны. Аргументы разбирает в простые данные, что не разобралось — undefined. Правку с текстом обрабатывает как новое сообщение; правку без текста и апдейт без сообщения оставляет без ответа. Telegram всегда получает 200")
     Component(startGreetingPresenter, "startGreetingPresenter", "object literal", "Приветствие с примерами /convert, /weather, /joke, /dog и /fact")
     Component(convertCurrencyPresenter, "convertCurrencyPresenter", "object literal", "Пересчёт с курсом и датой, ошибки с подсказкой формата")
