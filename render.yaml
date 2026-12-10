@@ -1,0 +1,31 @@
+# Render Blueprint: one free web service built from this repository's week2 branch.
+# Secrets are not here: Render asks for every `sync: false` value when the Blueprint is created.
+services:
+  - type: web
+    name: weather-convert-bot
+    runtime: node
+    plan: free
+    region: frankfurt
+    # bun.lock in the root puts Bun into Render's build environment
+    buildCommand: bun install --frozen-lockfile
+    startCommand: node src/index.mjs
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    # a push that changes only docs, README or diagrams does not rebuild the service
+    buildFilter:
+      paths:
+        - src/**
+        - package.json
+        - bun.lock
+    envVars:
+      # the same Node and Bun as mise.toml and the local bun that wrote bun.lock
+      - key: NODE_VERSION
+        value: 24.6.0
+      - key: BUN_VERSION
+        value: 1.3.14
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false

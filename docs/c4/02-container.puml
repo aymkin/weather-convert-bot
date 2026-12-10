@@ -1,26 +1,32 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Container — Weather Convert Bot
+title Container — Currency, Weather & Fun Telegram Bot (шаг 12)
 
 LAYOUT_LEFT_RIGHT()
 
-Person(user, "Пользователь Telegram", "Пишет боту команды в приложении Telegram")
+Person(user, "Пользователь Telegram", "Пишет боту в личке или в группе, где есть бот")
+Person(checker, "Проверяющий", "Ментор курса или проверка хостинга: жив ли сервис")
 System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
-System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com")
-System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
-System_Ext(nager, "Nager.Date", "date.nager.at")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev, без ключа")
+System_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com, нужен ключ")
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev, без ключа")
+System_Ext(dogCeo, "Dog CEO", "dog.ceo, без ключа")
+System_Ext(uselessFacts, "Useless Facts", "uselessfacts.jsph.pl, без ключа")
 
-System_Boundary(bot, "Weather Convert Bot") {
-  Container(app, "Bot HTTP API", "Node.js 24, Hono", "Принимает webhook, проверяет секрет, разбирает команду и отвечает через Bot API")
+System_Boundary(bot, "Currency, Weather & Fun Telegram Bot") {
+  Container(app, "Bot HTTP API", "Node.js 24, Hono", "Принимает webhook, проверяет секрет, выбирает сценарий по команде и отвечает через Bot API; GET /health показывает, что сервис запущен")
 }
 
-Rel(user, telegram, "Пишет команды, читает ответы", "приложение Telegram")
+Rel(user, telegram, "/start, /convert, /weather, /joke, /dog, /fact или любое другое сообщение; читает ответы и смотрит фото", "приложение Telegram")
 Rel(telegram, app, "POST /telegram/webhook", "HTTPS, X-Telegram-Bot-Api-Secret-Token")
-Rel(app, telegram, "setWebhook, sendMessage", "HTTPS/JSON")
-Rel(app, weatherApi, "GET /v1/current.json", "HTTPS/JSON, ключ WEATHER_API_KEY")
-Rel(app, frankfurter, "GET /v1/latest", "HTTPS/JSON")
-Rel(app, nager, "GET /api/v3/PublicHolidays/{год}/{код}", "HTTPS/JSON")
+Rel(checker, app, "GET /health → 200 {status: ok}", "HTTPS, без секретов")
+Rel(app, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS/JSON")
+Rel(app, frankfurter, "GET /v2/rate/{из}/{в}", "HTTPS/JSON")
+Rel(app, weatherApi, "GET /v1/current.json?q=<город>&lang=ru", "HTTPS/JSON, ключ в параметре key")
+Rel(app, jokeApi, "GET /joke/<категория или Any>?safe-mode", "HTTPS/JSON")
+Rel(app, dogCeo, "GET /api/breeds/image/random", "HTTPS/JSON")
+Rel(app, uselessFacts, "GET /api/v2/facts/random?language=en", "HTTPS/JSON")
 
 SHOW_LEGEND()
 @enduml

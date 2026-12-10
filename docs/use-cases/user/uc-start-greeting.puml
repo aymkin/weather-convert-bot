@@ -1,0 +1,28 @@
+@startuml UC_StartGreeting
+title Сценарий — Приветствие по /start
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+user -> system : Отправляет /start
+activate system
+alt В профиле Telegram есть имя
+    system --> user : "👋 Привет, Аня! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и рассказывать факты.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog\n/fact"
+else Имени в профиле нет
+    system --> user : "👋 Привет! …" — то же приветствие без имени
+end
+deactivate system
+
+note right of system
+    Новый пользователь сразу видит,
+    что умеет бот, и пример каждой команды
+    (ТЗ 01: FR-2, FR-2.1; ТЗ 02–05: FR-3)
+end note
+
+note over user, system
+    Команда работает в любом регистре (/START),
+    в группе — с именем бота (/start@имя_бота),
+    лишние пробелы не мешают (ТЗ 01: FR-1.1 – FR-1.3)
+end note
+
+@enduml

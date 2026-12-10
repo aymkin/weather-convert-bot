@@ -1,0 +1,2 @@
+# rendered on demand with `mise run diagrams 12`; the .puml files are the source
+*.svg

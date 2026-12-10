@@ -1,0 +1,48 @@
+@startuml 04-deployment-production
+!include <C4/C4_Deployment>
+
+title Deployment — продакшен шага 12 на Render
+
+Deployment_Node(device, "Устройство пользователя", "iOS / Android / Desktop") {
+  Container_Ext(tgClient, "Клиент Telegram", "приложение Telegram")
+}
+
+Deployment_Node(tgdc, "Дата-центры Telegram") {
+  Container_Ext(botApi, "Telegram Bot API", "api.telegram.org")
+}
+
+Deployment_Node(github, "GitHub", "aymkin/weather-convert-bot") {
+  Container_Ext(repo, "Ветка week2", "git", "Код бота и render.yaml; секретов нет, только шаблон .env.example")
+}
+
+Deployment_Node(render, "Render", "облако, бесплатный план") {
+  Deployment_Node(service, "Web service", "runtime node, Node.js 24, render.yaml") {
+    Container(app, "Bot HTTP API", "Hono", "Слушает 0.0.0.0:PORT; src/config.mjs читает переменные окружения и без обязательных останавливает старт; засыпает после 15 минут без запросов")
+  }
+  Container_Ext(envVars, "Переменные окружения сервиса", "панель Render", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY вводятся в панели (sync: false); PORT и RENDER_EXTERNAL_URL задаёт Render")
+}
+
+Person_Ext(checker, "Проверяющий", "Ментор курса или проверка хостинга")
+
+Deployment_Node(publicApis, "Публичные HTTP API") {
+  Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Без ключа")
+  Container_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com", "Нужен ключ")
+  Container_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev", "Без ключа")
+  Container_Ext(dogCeo, "Dog CEO", "dog.ceo", "Без ключа")
+  Container_Ext(uselessFacts, "Useless Facts", "uselessfacts.jsph.pl", "Без ключа")
+}
+
+Rel(tgClient, botApi, "Сообщения", "MTProto")
+Rel(botApi, app, "Апдейты", "HTTPS POST <имя>.onrender.com/telegram/webhook")
+Rel(checker, app, "GET /health → 200 {status: ok}", "HTTPS, без секретов")
+Rel(repo, service, "Push в week2 запускает сборку, если изменились файлы в src, package.json или bun.lock", "Blueprint, buildFilter")
+Rel(envVars, app, "Переменные в окружение при старте", "")
+Rel(app, botApi, "setWebhook на RENDER_EXTERNAL_URL при старте, sendMessage, sendPhoto", "HTTPS/JSON")
+Rel(app, frankfurter, "Курс валюты", "HTTPS/JSON")
+Rel(app, weatherApi, "Погода в городе, ключ в параметре key", "HTTPS/JSON")
+Rel(app, jokeApi, "Шутка", "HTTPS/JSON")
+Rel(app, dogCeo, "Адрес фото собаки", "HTTPS/JSON")
+Rel(app, uselessFacts, "Факт", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

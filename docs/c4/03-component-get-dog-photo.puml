@@ -1,0 +1,41 @@
+@startuml 03-component-get-dog-photo
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API: фото собаки по /dog (шаг 12)
+
+AddRelTag("presenterException", $lineStyle = DashedLine(), $legendText = "use case → свой presenter: временное исключение до портов")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "src/presentation/") {
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "/dog: слова после команды игнорирует")
+    Component(getDogPhotoPresenter, "getDogPhotoPresenter", "object literal", "Тексты двух ошибок по ТЗ; у самого фото подписи нет")
+  }
+  Boundary(application, "src/application/") {
+    Component(getDogPhoto, "getDogPhotoUseCase", "object literal", "Берёт адрес фото, отправляет его картинкой. Сервис фото упал — текст photoUnavailable; Telegram не принял фото (ok: false или сбой) — текст photoNotSent")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(dogCeoClient, "dogCeoApiClient", "fetch, без ключа", "getRandomImageUrl() → адрес https://…; status не success, адрес не https, не-2xx, не JSON, таймаут 5 с — ошибка")
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "sendPhoto(chatId, адрес) → { ok }, sendMessage(chatId, текст)")
+  }
+}
+
+System_Ext(dogCeo, "Dog CEO", "dog.ceo")
+
+Rel_D(telegram, router, "POST /telegram/webhook: /dog", "HTTPS")
+Rel_D(router, getDogPhoto, "execute({ chatId })")
+Rel_U(getDogPhoto, getDogPhotoPresenter, "photoUnavailable, photoNotSent", $tags = "presenterException")
+Rel_D(getDogPhoto, dogCeoClient, "getRandomImageUrl()")
+Rel_D(dogCeoClient, dogCeo, "GET /api/breeds/image/random", "HTTPS/JSON")
+Rel_D(getDogPhoto, telegramClient, "sendPhoto(chatId, адрес); при сбое — sendMessage(chatId, текст)")
+Rel_U(telegramClient, telegram, "sendPhoto, sendMessage", "HTTPS/JSON")
+
+note right of telegramClient
+  Картинку по адресу скачивает сам Telegram,
+  бот её не загружает: если Telegram не смог её взять,
+  sendPhoto отвечает ok: false
+end note
+
+SHOW_LEGEND()
+@enduml

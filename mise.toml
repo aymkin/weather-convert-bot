@@ -1,0 +1,17 @@
+# Run the bot with mise: `mise run dev` (restarts on save) or `mise run start`.
+# Variables come from .env (copy .env.example); in the course repo `mise run dev 12` from the root
+# gets the secrets from 1Password through fnox instead.
+
+[tools]
+node = "24.6.0"
+
+[env]
+_.file = ".env"
+
+[tasks.dev]
+description = "Run the bot and restart it on every file change"
+run = "node --watch src/index.mjs"
+
+[tasks.start]
+description = "Run the bot"
+run = "node src/index.mjs"
