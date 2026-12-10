@@ -1,0 +1,37 @@
+@startuml UC_GetJoke
+title Сценарий — Шутка по /joke
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+user -> system : Пишет /joke или /joke programming
+activate system
+alt Сервис шуток прислал шутку из одной части
+    system --> user : "😄 <текст шутки>"
+else Сервис шуток прислал шутку из двух частей
+    system --> user : "😄 What do you call a pile of kittens?\n\nA meowntain."
+else Лишние слова после категории (/joke programming please)
+    system --> user : "🤔 Не понял запрос." + подсказка формата
+else В категории нет шуток (/joke foo)
+    system --> user : "❌ Не нашёл шуток в категории «foo»." + подсказка формата
+else Сервис шуток недоступен или ответил ошибкой
+    system --> user : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+end
+deactivate system
+
+note right of system
+    Подсказка формата:
+    «Формат: /joke или /joke <категория>
+    Например: /joke programming»
+end note
+
+note over user, system
+    Категория — одно слово, регистр не важен; без категории — шутка из любой.
+    «Нет шуток» — и неизвестная категория, и категория без безопасных шуток.
+    Шутки только безопасные, текст как есть, по-английски, без перевода.
+    Шутка из двух частей: завязка, пустая строка, развязка.
+    Остальные команды работают и при недоступном сервисе шуток.
+    (ТЗ 03: FR-2, FR-2.1 – FR-2.5, NFR-2)
+end note
+
+@enduml
