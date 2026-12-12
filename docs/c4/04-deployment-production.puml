@@ -39,7 +39,7 @@ Rel(checker, app, "GET /health → 200 {status: ok}", "HTTPS, без секре�
 Rel(repo, service, "Push в week2 запускает сборку, если изменились файлы в src, package.json или bun.lock", "Blueprint, buildFilter")
 Rel(envSecrets, app, "Секреты в окружение при старте", "")
 Rel(envVars, app, "Переменные в окружение при сборке и старте", "")
-Rel(app, botApi, "setWebhook продакшен-бота на RENDER_EXTERNAL_URL при старте, sendMessage, sendPhoto", "HTTPS/JSON")
+Rel(app, botApi, "setWebhook продакшен-бота на RENDER_EXTERNAL_URL и setMyCommands при старте, sendMessage, sendPhoto", "HTTPS/JSON")
 Rel(app, frankfurter, "Курс валюты", "HTTPS/JSON")
 Rel(app, weatherApi, "Погода в городе, ключ в параметре key", "HTTPS/JSON")
 Rel(app, jokeApi, "Шутка", "HTTPS/JSON")

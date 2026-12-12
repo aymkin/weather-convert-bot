@@ -8,7 +8,7 @@ Person(checker, "Проверяющий", "Ментор курса или про
 
 Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
   Boundary(presentation, "src/presentation/") {
-    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на PORT (3002), монтирует /telegram, отвечает на GET /health, при публичном адресе (TUNNEL_URL или RENDER_EXTERNAL_URL) регистрирует webhook с WEBHOOK_SECRET")
+    Component(httpServer, "httpServer", "Hono + @hono/node-server", "Поднимает сервер на PORT (3002), монтирует /telegram, отвечает на GET /health, при публичном адресе (TUNNEL_URL или RENDER_EXTERNAL_URL) регистрирует webhook с WEBHOOK_SECRET, затем меню команд")
     Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "Проверяет секрет (иначе 401). Выбирает сценарий по первому слову сообщения: регистр, @имя_бота и лишние пробелы не важны. Аргументы разбирает в простые данные, что не разобралось — undefined. Правку с текстом обрабатывает как новое сообщение; правку без текста и апдейт без сообщения оставляет без ответа. Telegram всегда получает 200")
     Component(startGreetingPresenter, "startGreetingPresenter", "object literal", "Приветствие с примерами /convert, /weather, /joke, /dog и /fact")
     Component(convertCurrencyPresenter, "convertCurrencyPresenter", "object literal", "Пересчёт с курсом и датой, ошибки с подсказкой формата")
@@ -17,6 +17,7 @@ Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
     Component(getDogPhotoPresenter, "getDogPhotoPresenter", "object literal", "Тексты двух ошибок: сервис фото недоступен, фото не отправилось")
     Component(getFactPresenter, "getFactPresenter", "object literal", "Факт с префиксом 💡, ошибка сервиса")
     Component(unrecognizedMessagePresenter, "unrecognizedMessagePresenter", "object literal", "«Рад буду помочь, выбери команду» и список команд")
+    Component(commandMenuPresenter, "commandMenuPresenter", "object literal", "Меню команд для подсказки Telegram: шесть пунктов {command, description} (ТЗ 06)")
   }
   Boundary(application, "src/application/") {
     Component(startGreeting, "startGreetingUseCase", "object literal", "Приветствует по имени из профиля")
@@ -39,7 +40,7 @@ Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
     end note
   }
   Boundary(adapters, "src/adapters/") {
-    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "setWebhook, sendMessage, sendPhoto")
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "setWebhook, setMyCommands, sendMessage, sendPhoto")
     Component(frankfurterClient, "frankfurterApiClient", "fetch, без ключа", "getRate(из, в)")
     Component(weatherClient, "weatherApiClient", "fetch, WEATHER_API_KEY", "getCurrentWeather(город)")
     Component(jokeClient, "jokeApiClient", "fetch, без ключа", "getJoke(категория)")
@@ -69,8 +70,9 @@ Rel_D(getWeather, weatherClient, "getCurrentWeather")
 Rel_D(getJoke, jokeClient, "getJoke")
 Rel_D(getDogPhoto, dogCeoClient, "getRandomImageUrl")
 Rel_D(getFact, uselessFactsClient, "getRandomFact")
-Rel_D(httpServer, telegramClient, "setWebhook после старта")
-Rel_U(telegramClient, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS/JSON")
+Rel_D(httpServer, telegramClient, "setWebhook, затем setMyCommands после старта")
+Rel_R(httpServer, commandMenuPresenter, "Берёт пункты меню")
+Rel_U(telegramClient, telegram, "setWebhook, setMyCommands, sendMessage, sendPhoto", "HTTPS/JSON")
 Rel_D(frankfurterClient, frankfurter, "GET /v2/rate/{из}/{в}", "HTTPS/JSON")
 Rel_D(weatherClient, weatherApi, "GET /v1/current.json", "HTTPS/JSON")
 Rel_D(jokeClient, jokeApi, "GET /joke/<категория>?safe-mode", "HTTPS/JSON")
@@ -84,6 +86,7 @@ Lay_R(getWeatherPresenter, getJokePresenter)
 Lay_R(getJokePresenter, getDogPhotoPresenter)
 Lay_R(getDogPhotoPresenter, getFactPresenter)
 Lay_R(getFactPresenter, unrecognizedMessagePresenter)
+Lay_R(unrecognizedMessagePresenter, commandMenuPresenter)
 Lay_R(startGreeting, convertCurrency)
 Lay_R(convertCurrency, getWeather)
 Lay_R(getWeather, getJoke)
