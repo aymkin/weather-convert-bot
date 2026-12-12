@@ -1,0 +1,35 @@
+@startuml 03-component-get-fact
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API: случайный факт по /fact (шаг 12)
+
+AddRelTag("presenterException", $lineStyle = DashedLine(), $legendText = "use case → свой presenter: временное исключение до портов")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "src/presentation/") {
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "/fact: слова после команды игнорирует")
+    Component(getFactPresenter, "getFactPresenter", "object literal", "Тексты ответов по ТЗ: 💡 и текст факта как есть; ошибка сервиса")
+  }
+  Boundary(application, "src/application/") {
+    Component(getFact, "getFactUseCase", "object literal", "Берёт факт и по результату выбирает метод presenter'а")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(uselessFactsClient, "uselessFactsApiClient", "fetch, без ключа", "getRandomFact() → текст; не-2xx, не JSON, нет поля text, таймаут 5 с — ошибка")
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "sendMessage(chatId, текст)")
+  }
+}
+
+System_Ext(uselessFacts, "Useless Facts", "uselessfacts.jsph.pl")
+
+Rel_D(telegram, router, "POST /telegram/webhook: /fact", "HTTPS")
+Rel_D(router, getFact, "execute({ chatId })")
+Rel_U(getFact, getFactPresenter, "fact, factsUnavailable", $tags = "presenterException")
+Rel_D(getFact, uselessFactsClient, "getRandomFact()")
+Rel_D(uselessFactsClient, uselessFacts, "GET /api/v2/facts/random?language=en", "HTTPS/JSON")
+Rel_D(getFact, telegramClient, "sendMessage(chatId, текст)")
+Rel_U(telegramClient, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

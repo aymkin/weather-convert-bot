@@ -1,0 +1,35 @@
+@startuml 03-component-convert-currency
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API: конвертация валют по /convert (шаг 12)
+
+AddRelTag("presenterException", $lineStyle = DashedLine(), $legendText = "use case → свой presenter: временное исключение до портов")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "src/presentation/") {
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "Разбирает /convert <сумма> <из валюты> <в валюту>: ровно три слова после команды; сумма с точкой или запятой становится числом (12,5 → 12.5). Что не разобралось — undefined")
+    Component(convertCurrencyPresenter, "convertCurrencyPresenter", "object literal", "Тексты ответов по ТЗ: результат до 4 знаков с разделителем тысяч, сумма и курс со всеми цифрами, дата курса; к ошибкам — подсказка формата")
+  }
+  Boundary(application, "src/application/") {
+    Component(convertCurrency, "convertCurrencyUseCase", "object literal", "Проверяет смысл: сумма — конечное число больше нуля, коды — 3–4 латинские буквы. Коды переводит в верхний регистр, берёт курс и по результату выбирает метод presenter'а")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(frankfurterClient, "frankfurterApiClient", "fetch, без ключа", "getRate(из, в) → { rate, date }. Незнакомый сервису код — ошибка UNKNOWN_CURRENCY с отвергнутыми кодами; сбой, ответ без курса или таймаут 5 с — ошибка без кода")
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "sendMessage(chatId, текст)")
+  }
+}
+
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+
+Rel_D(telegram, router, "POST /telegram/webhook: /convert 12,5 eur rub", "HTTPS")
+Rel_D(router, convertCurrency, "execute({ chatId, amount, from, to })")
+Rel_U(convertCurrency, convertCurrencyPresenter, "converted, invalidRequest, unknownCurrency, ratesUnavailable", $tags = "presenterException")
+Rel_D(convertCurrency, frankfurterClient, "getRate(from, to)")
+Rel_D(frankfurterClient, frankfurter, "GET /v2/rate/{из}/{в}", "HTTPS/JSON")
+Rel_D(convertCurrency, telegramClient, "sendMessage(chatId, текст)")
+Rel_U(telegramClient, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

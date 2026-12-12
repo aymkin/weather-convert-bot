@@ -1,0 +1,24 @@
+@startuml UC_GetFact
+title Сценарий — Случайный факт по /fact
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+user -> system : Пишет /fact
+activate system
+alt Сервис фактов прислал факт
+    system --> user : "💡 A snail can sleep for three years."
+else Сервис фактов недоступен, ответил ошибкой или не в том формате
+    system --> user : "⚠️ Сервис фактов сейчас недоступен, попробуй позже."
+end
+deactivate system
+
+note over user, system
+    Текст факта как есть, по-английски, без перевода.
+    Слова после команды игнорируются.
+    Каждый запрос — новый случайный факт.
+    Остальные команды работают и при недоступном сервисе фактов.
+    (ТЗ 05: FR-2, FR-2.1 – FR-2.3, NFR-2)
+end note
+
+@enduml

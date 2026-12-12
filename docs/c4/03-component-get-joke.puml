@@ -1,0 +1,35 @@
+@startuml 03-component-get-joke
+!include <C4/C4_Component>
+
+title Component — Bot HTTP API: шутка по /joke (шаг 12)
+
+AddRelTag("presenterException", $lineStyle = DashedLine(), $legendText = "use case → свой presenter: временное исключение до портов")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot HTTP API (Node.js 24, Hono)") {
+  Boundary(presentation, "src/presentation/") {
+    Component(router, "telegramWebhookRouter", "Hono router, WEBHOOK_SECRET", "Разбирает /joke [категория]: первое слово после команды — категория, без слов — undefined; слова сверх категории — extra («please»), иначе undefined")
+    Component(getJokePresenter, "getJokePresenter", "object literal", "Тексты ответов по ТЗ: 😄 и текст шутки; шутка из двух частей — завязка, пустая строка, развязка; к ошибкам формата и категории — подсказка формата; категория в ответе — как её написал пользователь")
+  }
+  Boundary(application, "src/application/") {
+    Component(getJoke, "getJokeUseCase", "object literal", "Есть extra — неверный формат. Берёт шутку и по результату выбирает метод presenter'а")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(jokeClient, "jokeApiClient", "fetch, без ключа", "getJoke(категория) → { setup, delivery } или { text }; без категории — Any, категория уходит в URL как есть, через encodeURIComponent. Тело с error: true (и при HTTP 400) — ошибка NO_JOKES; другой не-2xx, ответ не JSON или без полей, таймаут 5 с — ошибка без кода")
+    Component(telegramClient, "telegramApiClient", "fetch, TELEGRAM_TOKEN", "sendMessage(chatId, текст)")
+  }
+}
+
+System_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev")
+
+Rel_D(telegram, router, "POST /telegram/webhook: /joke programming", "HTTPS")
+Rel_D(router, getJoke, "execute({ chatId, category, extra })")
+Rel_U(getJoke, getJokePresenter, "joke, notUnderstood, noJokes, jokesUnavailable", $tags = "presenterException")
+Rel_D(getJoke, jokeClient, "getJoke(category)")
+Rel_D(jokeClient, jokeApi, "GET /joke/<категория или Any>?safe-mode", "HTTPS/JSON")
+Rel_D(getJoke, telegramClient, "sendMessage(chatId, текст)")
+Rel_U(telegramClient, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

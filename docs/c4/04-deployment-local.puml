@@ -1,0 +1,58 @@
+@startuml 04-deployment-local
+!include <C4/C4_Deployment>
+
+title Deployment — локальная разработка шага 12 через туннель, свой dev-бот
+
+Deployment_Node(device, "Устройство пользователя", "iOS / Android / Desktop") {
+  Container_Ext(tgClient, "Клиент Telegram", "приложение Telegram")
+}
+
+Deployment_Node(tgdc, "Дата-центры Telegram") {
+  Container_Ext(botApi, "Telegram Bot API", "api.telegram.org")
+}
+
+Deployment_Node(cf, "Cloudflare", "edge-сеть") {
+  Container_Ext(edge, "Quick Tunnel", "HTTPS", "Публичный адрес *.trycloudflare.com, новый при каждом запуске")
+}
+
+Deployment_Node(publicApis, "Публичные HTTP API") {
+  Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Без ключа")
+  Container_Ext(weatherApi, "WeatherAPI.com", "api.weatherapi.com", "Нужен ключ")
+  Container_Ext(jokeApi, "JokeAPI", "v2.jokeapi.dev", "Без ключа")
+  Container_Ext(dogCeo, "Dog CEO", "dog.ceo", "Без ключа")
+  Container_Ext(uselessFacts, "Useless Facts", "uselessfacts.jsph.pl", "Без ключа")
+}
+
+Deployment_Node(laptop, "Ноутбук разработчика", "macOS") {
+  Deployment_Node(tunnelProc, "Процесс cloudflared", "mise run tunnel") {
+    Container(tunnel, "cloudflared", "Cloudflare Tunnel", "Держит исходящее соединение с Cloudflare и пересылает запросы на localhost:3002")
+  }
+  Deployment_Node(nodeProc, "Процесс Node.js 24", "TUNNEL_URL=… mise run dev 12 → src/index.mjs") {
+    Container(app, "Bot HTTP API", "Hono", "Слушает порт 3002; src/config.mjs проверяет окружение: без секретов или TUNNEL_URL, при неверном формате останавливает старт; PORT по умолчанию 3002")
+  }
+  Deployment_Node(opNode, "1Password", "приложение и op CLI, личный аккаунт") {
+    Container_Ext(vault, "Запись dev-бота", "хранилище Private", "Секреты окружения dev: поля credential, webhook_secret и weather_api_key; продакшен-бот в другой записи и локально не используется")
+  }
+}
+
+' the published week2 has no fnox: there `mise run dev` in the step folder reads a .env copied from .env.example
+note right of vault
+  Вне репозитория курса (ветка week2)
+  секреты своего dev-бота даёт .env
+  по шаблону .env.example: mise run dev в папке бота
+end note
+
+Rel(tgClient, botApi, "Сообщения", "MTProto")
+Rel(botApi, edge, "Апдейты", "HTTPS POST /telegram/webhook")
+Rel(tunnel, edge, "Постоянное исходящее соединение", "QUIC")
+Rel(tunnel, app, "Пересылает запросы", "HTTP localhost:3002")
+Rel(app, botApi, "setWebhook dev-бота на TUNNEL_URL и setMyCommands, sendMessage, sendPhoto — напрямую, мимо туннеля", "HTTPS/JSON")
+Rel(app, frankfurter, "Курс валюты", "HTTPS/JSON")
+Rel(app, weatherApi, "Погода в городе, ключ в параметре key", "HTTPS/JSON")
+Rel(app, jokeApi, "Шутка", "HTTPS/JSON")
+Rel(app, dogCeo, "Адрес фото собаки", "HTTPS/JSON")
+Rel(app, uselessFacts, "Факт", "HTTPS/JSON")
+Rel(vault, app, "Секреты dev-бота TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY в окружение при старте", "mise secrets → fnox, профиль по умолчанию")
+
+SHOW_LEGEND()
+@enduml
