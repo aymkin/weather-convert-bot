@@ -1,6 +1,6 @@
 # 12-bot-in-production
 
-Homework 2 (`notes/w02/hw2-bot-in-production.md`), begun as a copy of step 11 and published as branch `week2` of `aymkin/weather-convert-bot`. `src/` implements specs 01–05 (`/start`, `/convert`, `/weather`, `/joke`, `/dog`, `/fact` and the reply to anything else) and `GET /health`: three layers, Telegram webhook on Hono.
+Homework 2 (`notes/w02/hw2-bot-in-production.md`), begun as a copy of step 11 and published as branch `week2` of `aymkin/weather-convert-bot`. `src/` implements specs 01–06 (`/start`, `/convert`, `/weather`, `/joke`, `/dog`, `/fact`, the reply to anything else and the command menu) and `GET /health`: three layers, Telegram webhook on Hono.
 
 Run from the course repo root: `mise run dev 12`, which gets the secrets from 1Password through fnox. With a tunnel: `mise run tunnel`, then `TUNNEL_URL=https://….trycloudflare.com mise run dev 12`; afterwards `mise run webhook-off`. Outside the course repo (the published `week2`), `mise run dev` in this folder reads the secrets from `.env`, a copy of `.env.example` filled with your own dev bot's values.
 
@@ -20,7 +20,7 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 
 | Folder | Responsibility | Object |
 |---|---|---|
-| `src/presentation/` | How the app is driven and what the user reads: HTTP server, `GET /health`, webhook route, registering the webhook, one presenter per scenario | `httpServer`, `telegramWebhookRouter`, `startGreetingPresenter`, `convertCurrencyPresenter`, `getWeatherPresenter`, `getJokePresenter`, `getDogPhotoPresenter`, `getFactPresenter`, `unrecognizedMessagePresenter` |
+| `src/presentation/` | How the app is driven and what the user reads: HTTP server, `GET /health`, webhook route, registering the webhook and the command menu, one presenter per scenario | `httpServer`, `telegramWebhookRouter`, `commandMenuPresenter`, `startGreetingPresenter`, `convertCurrencyPresenter`, `getWeatherPresenter`, `getJokePresenter`, `getDogPhotoPresenter`, `getFactPresenter`, `unrecognizedMessagePresenter` |
 | `src/application/` | Business scenarios: what the input means, which reply goes to whom, and sending it. One object per scenario | `startGreetingUseCase`, `convertCurrencyUseCase`, `getWeatherUseCase`, `getJokeUseCase`, `getDogPhotoUseCase`, `getFactUseCase`, `unrecognizedMessageUseCase` |
 | `src/adapters/` | External systems over HTTP: Telegram Bot API, Frankfurter, WeatherAPI.com, JokeAPI, Dog CEO, Useless Facts. Knows nothing about message meaning | `telegramApiClient`, `frankfurterApiClient`, `weatherApiClient`, `jokeApiClient`, `dogCeoApiClient`, `uselessFactsApiClient` |
 
@@ -35,7 +35,7 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 ## Dependency rules
 
 - Allowed imports: presentation → application → adapters, plus presentation → adapters.
-- presentation calls adapters only for its own input channel (registering the webhook); every action, such as replying, goes through a use case.
+- presentation calls adapters only for its own input channel (registering the webhook, setting the command menu); every action, such as replying, goes through a use case.
 - application imports from presentation only its own presenter (`convertCurrencyUseCase` → `convertCurrencyPresenter`): a temporary exception, see Planned evolution. A presenter imports nothing.
 - adapters import nothing from the project.
 - `src/index.mjs` holds no logic: it only starts the presentation layer.
@@ -59,6 +59,7 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 - An edit with text (`edited_message.text`) is routed like a new message: users fix a typo by editing the command they sent (spec 01, FR-1.4). An edit without text, such as a moving live location, gets no reply.
 - A service message (`group_chat_created`, `new_chat_members`, `pinned_message` and the like in `serviceMessageFields`) gets no reply: Telegram wrote it, not a person (spec 01, FR-1.4, 10 Dec).
 - Every update Telegram sends is acknowledged with a 2xx: also the ones that need no reply (the bot blocked, a channel post) and the ones whose handling failed. A non-2xx makes Telegram retry.
+- After the port listens `httpServer` sets the command menu with `setMyCommands` at every start (spec 06), whether or not there is a public address; a failure is only logged.
 - The webhook is registered only after the port listens; the public address is `config.variables.publicUrl`, `TUNNEL_URL` locally or Render's `RENDER_EXTERNAL_URL`, never from code. Every environment has its own bot, so its own secrets: a local run talks only to the dev bot, Render only to the production bot, and neither touches the other's webhook.
 
 ## Style
@@ -73,7 +74,7 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 
 - New external call → method on an adapter (or a new adapter file).
 - New scenario or a change to bot behaviour → a use case in `src/application/` and its presenter in `src/presentation/`.
-- New command → a router case that parses its arguments, plus a use case and a presenter; the greeting and the default reply list it too (spec 02, FR-3 and FR-4).
+- New command → a router case that parses its arguments, plus a use case and a presenter; the greeting and the default reply list it too (spec 02, FR-3 and FR-4), and so does `commandMenuPresenter` (spec 06, FR-2).
 - New kind of incoming update → routing in `src/presentation/`.
 
 ## Planned evolution

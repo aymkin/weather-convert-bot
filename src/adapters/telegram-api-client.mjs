@@ -20,6 +20,11 @@ export const telegramApiClient = {
     return this.call("setWebhook", { url, secret_token: secretToken });
   },
 
+  // the menu Telegram shows when the user types "/"; the default scope, so private chats and groups get the same one
+  setMyCommands(commands) {
+    return this.call("setMyCommands", { commands });
+  },
+
   sendMessage(chatId, text) {
     return this.call("sendMessage", { chat_id: chatId, text });
   },
