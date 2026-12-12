@@ -5,11 +5,11 @@ import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 import { telegramWebhookRouter } from "./telegram-webhook-router.mjs";
 
 export const httpServer = {
-  port: config.port,
+  port: config.variables.port,
   // all interfaces: Render routes traffic to 0.0.0.0, and localhost still works for the tunnel
   hostname: "0.0.0.0",
   // a tunnel's address changes with every start, and Render's comes from the host, so it is configuration, not code
-  publicUrl: config.publicUrl,
+  publicUrl: config.variables.publicUrl,
 
   start() {
     const app = new Hono();
@@ -32,7 +32,7 @@ export const httpServer = {
     }
 
     try {
-      const result = await telegramApiClient.setWebhook(`${this.publicUrl.replace(/\/+$/, "")}/telegram/webhook`, config.webhookSecret);
+      const result = await telegramApiClient.setWebhook(`${this.publicUrl.replace(/\/+$/, "")}/telegram/webhook`, config.secrets.webhookSecret);
       console.log("setWebhook:", result);
     } catch (error) {
       console.error("setWebhook failed:", error.message);

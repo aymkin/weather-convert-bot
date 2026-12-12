@@ -19,7 +19,7 @@ export const weatherApiClient = {
 
     let response;
     try {
-      response = await fetch(`${this.baseUrl}/current.json?${new URLSearchParams({ key: config.weatherApiKey, q: city, lang: this.lang })}`, {
+      response = await fetch(`${this.baseUrl}/current.json?${new URLSearchParams({ key: config.secrets.weatherApiKey, q: city, lang: this.lang })}`, {
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {

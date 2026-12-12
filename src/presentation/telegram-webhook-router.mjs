@@ -9,7 +9,7 @@ import { getDogPhotoUseCase } from "../application/get-dog-photo-use-case.mjs";
 import { getFactUseCase } from "../application/get-fact-use-case.mjs";
 import { unrecognizedMessageUseCase } from "../application/unrecognized-message-use-case.mjs";
 
-const expectedSecret = Buffer.from(config.webhookSecret);
+const expectedSecret = Buffer.from(config.secrets.webhookSecret);
 
 // what Telegram writes into a group on its own: no person sent these, so they get no reply (spec 01, FR-1.4, 10 Dec)
 const serviceMessageFields = [

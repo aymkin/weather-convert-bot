@@ -5,7 +5,7 @@ export const telegramApiClient = {
   timeoutMs: 10_000,
 
   async call(method, params) {
-    const response = await fetch(`https://api.telegram.org/bot${config.telegramToken}/${method}`, {
+    const response = await fetch(`https://api.telegram.org/bot${config.secrets.telegramToken}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
