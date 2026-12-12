@@ -40,8 +40,9 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 - adapters import nothing from the project.
 - `src/index.mjs` holds no logic: it only starts the presentation layer.
 - `src/config.mjs` is the only file that reads `process.env`: any layer may import `config` from it, and it imports nothing. It keeps two groups apart:
-  - `config.secrets` (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`) give access: never in git, never in a log line, required, so a missing one throws at start, naming every one that is missing. A new secret goes into `config.secrets` and `.env.example` together, and on Render into `render.yaml` with `sync: false`.
-  - `config.variables` (`PORT`, `TUNNEL_URL` or `RENDER_EXTERNAL_URL`) only tune the run for its environment: safe to log, each with a fallback, set by the host or on the command line, not in `.env`.
+  - `config.secrets` (`TELEGRAM_TOKEN`, `WEBHOOK_SECRET`, `WEATHER_API_KEY`) give access: never in git, never in a log line, required. A new secret goes into `config.secrets` and `.env.example` together, and on Render into `render.yaml` with `sync: false`.
+  - `config.variables` (`PORT`, `TUNNEL_URL` or `RENDER_EXTERNAL_URL`) only tune the run for its environment: safe to log, set by the host or on the command line, not in `.env`. The public address is required; `PORT` defaults to 3002.
+  - At import `config.mjs` checks every value, presence and format, and throws one error listing every problem by the environment variable's name, never quoting a value. A new secret or variable gets its rule there.
 
 ## Adapter rules
 
@@ -59,7 +60,7 @@ Run from the course repo root: `mise run dev 12`, which gets the secrets from 1P
 - An edit with text (`edited_message.text`) is routed like a new message: users fix a typo by editing the command they sent (spec 01, FR-1.4). An edit without text, such as a moving live location, gets no reply.
 - A service message (`group_chat_created`, `new_chat_members`, `pinned_message` and the like in `serviceMessageFields`) gets no reply: Telegram wrote it, not a person (spec 01, FR-1.4, 10 Dec).
 - Every update Telegram sends is acknowledged with a 2xx: also the ones that need no reply (the bot blocked, a channel post) and the ones whose handling failed. A non-2xx makes Telegram retry.
-- After the port listens `httpServer` sets the command menu with `setMyCommands` at every start (spec 06), whether or not there is a public address; a failure is only logged.
+- After the port listens `httpServer` sets the command menu with `setMyCommands` at every start (spec 06); a failure is only logged.
 - The webhook is registered only after the port listens; the public address is `config.variables.publicUrl`, `TUNNEL_URL` locally or Render's `RENDER_EXTERNAL_URL`, never from code. Every environment has its own bot, so its own secrets: a local run talks only to the dev bot, Render only to the production bot, and neither touches the other's webhook.
 
 ## Style

@@ -3,6 +3,7 @@
 # in the course repo `mise run dev 12` from the root gets them from 1Password through fnox instead.
 # Variables need no file: PORT falls back to 3002, and the tunnel's address goes on the command line,
 # `TUNNEL_URL=https://….trycloudflare.com mise run dev`, since it changes on every tunnel start.
+# Without TUNNEL_URL, or with a malformed secret, the start stops and names every problem.
 
 [tools]
 node = "24.6.0"

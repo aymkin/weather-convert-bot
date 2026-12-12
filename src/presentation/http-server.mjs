@@ -28,11 +28,6 @@ export const httpServer = {
 
   // presentation owns the public address and hands it to the adapter; registered only once the port listens
   async registerWebhook() {
-    if (!this.publicUrl) {
-      console.log("No public address (TUNNEL_URL or RENDER_EXTERNAL_URL), so no webhook is registered: TUNNEL_URL=https://….trycloudflare.com mise run dev");
-      return;
-    }
-
     try {
       const result = await telegramApiClient.setWebhook(`${this.publicUrl.replace(/\/+$/, "")}/telegram/webhook`, config.secrets.webhookSecret);
       console.log("setWebhook:", result);

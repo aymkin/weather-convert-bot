@@ -28,7 +28,7 @@ Deployment_Node(laptop, "Ноутбук разработчика", "macOS") {
     Container(tunnel, "cloudflared", "Cloudflare Tunnel", "Держит исходящее соединение с Cloudflare и пересылает запросы на localhost:3002")
   }
   Deployment_Node(nodeProc, "Процесс Node.js 24", "TUNNEL_URL=… mise run dev 12 → src/index.mjs") {
-    Container(app, "Bot HTTP API", "Hono", "Слушает порт 3002; src/config.mjs: без секретов окружения останавливает старт, переменные PORT и TUNNEL_URL с запасными значениями")
+    Container(app, "Bot HTTP API", "Hono", "Слушает порт 3002; src/config.mjs проверяет окружение: без секретов или TUNNEL_URL, при неверном формате останавливает старт; PORT по умолчанию 3002")
   }
   Deployment_Node(opNode, "1Password", "приложение и op CLI, личный аккаунт") {
     Container_Ext(vault, "Запись dev-бота", "хранилище Private", "Секреты окружения dev: поля credential, webhook_secret и weather_api_key; продакшен-бот в другой записи и локально не используется")
